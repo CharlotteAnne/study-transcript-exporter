@@ -2351,7 +2351,7 @@
       }))
     };
 
-    const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 15);
+    const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
     const filename = `incident_report_${harness}_${stamp}.docx`;
     const blob = buildReportDocxBlob(payload);
     const url = URL.createObjectURL(blob);
