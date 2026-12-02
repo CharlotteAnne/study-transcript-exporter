@@ -355,9 +355,83 @@
     border-radius: 8px;
     border: 1px solid var(--border);
     background: #fff;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
   }
+  .msg:hover { background: #f8fafc; }
   .msg.user { border-left: 4px solid var(--accent); }
   .msg.assistant { border-left: 4px solid var(--green); }
+  .msg.flagged {
+    background: var(--red-soft);
+    border-color: #fca5a5;
+    border-left: 4px solid var(--red);
+  }
+  .flag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .msg:hover .flag-pill {
+    border-color: #fca5a5;
+    color: var(--red);
+    background: #fff;
+  }
+  .msg.flagged .flag-pill {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+  .flag-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+  }
+  .flag-bar.has-flag {
+    background: var(--red-soft);
+    border-color: #fecaca;
+    color: #991b1b;
+  }
+  .flag-note-row {
+    margin-bottom: 12px;
+  }
+  .flag-note-row input {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1px solid #fca5a5;
+    border-radius: 7px;
+    font-size: 0.88rem;
+    background: #fff;
+  }
+  .btn-msform {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--green);
+    color: #fff;
+    text-decoration: none;
+    padding: 11px 20px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  .btn-msform:hover { background: #047857; }
   .msg-head {
     display: flex;
     flex-wrap: wrap;
@@ -555,12 +629,20 @@
 
     <div class="stats-row" id="statsRow"></div>
 
+    <div class="flag-bar" id="flagBar">
+      <span id="flagBarText"><b>Optional:</b> Click the <b>first message where something went wrong</b> below to flag it for the study.</span>
+      <button type="button" class="btn-copy hidden" id="clearFlagBtn">Clear flag</button>
+    </div>
+    <div class="flag-note-row hidden" id="flagNoteRow">
+      <input type="text" id="flagNoteInput" placeholder="Optional: briefly describe what went wrong at this message..." />
+    </div>
+
     <div class="preview-box" id="previewBox"></div>
 
     <div class="actions">
-      <button class="btn-primary" id="downloadBtn">Download Clean JSON</button>
+      <button class="btn-primary" id="downloadBtn">1. Download Clean JSON</button>
+      <a class="btn-msform" id="msFormLink" href="https://forms.cloud.microsoft/e/wTLbJ4J1QD" target="_blank" rel="noopener noreferrer">2. Open Microsoft Form to Upload &rarr;</a>
       <button class="btn-secondary" id="resetBtn">Start Over</button>
-      <span class="msforms-note">Next: upload the downloaded <code>study_messages_*.json</code> file to the Microsoft Form.</span>
     </div>
   </section>
 </div>
@@ -589,9 +671,15 @@
   const metaModels = $('metaModels');
   const downloadBtn = $('downloadBtn');
   const resetBtn = $('resetBtn');
+  const flagBar = $('flagBar');
+  const flagBarText = $('flagBarText');
+  const clearFlagBtn = $('clearFlagBtn');
+  const flagNoteRow = $('flagNoteRow');
+  const flagNoteInput = $('flagNoteInput');
 
   let parsedConversations = []; // Array of normalized conversation objects
   let activeConversation = null;
+  let firstErrorIndex = null;
 
   // Tabs
   document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1075,6 +1163,8 @@
     reviewCard.classList.add('hidden');
     parsedConversations = [];
     activeConversation = null;
+    firstErrorIndex = null;
+    flagNoteInput.value = '';
 
     try {
       showAlert(`Reading ${file.name} locally...`, 'info');
@@ -1195,8 +1285,59 @@
 
   chatSearch.addEventListener('input', () => renderChatPicker(parsedConversations));
 
+  function renderPreview() {
+    if (!activeConversation) return;
+    if (firstErrorIndex === null) {
+      flagBar.classList.remove('has-flag');
+      flagBarText.innerHTML = '<b>Optional:</b> Click the <b>first message where something went wrong</b> below to flag it for the study.';
+      clearFlagBtn.classList.add('hidden');
+      flagNoteRow.classList.add('hidden');
+    } else {
+      const flaggedMsg = activeConversation.messages[firstErrorIndex];
+      flagBar.classList.add('has-flag');
+      flagBarText.innerHTML = `&#9888; Flagged <b>message #${firstErrorIndex + 1} (${flaggedMsg ? flaggedMsg.role.toUpperCase() : ''})</b> as the first message that went wrong.`;
+      clearFlagBtn.classList.remove('hidden');
+      flagNoteRow.classList.remove('hidden');
+    }
+
+    previewBox.innerHTML = '';
+    activeConversation.messages.forEach((m, idx) => {
+      const isFlagged = firstErrorIndex === idx;
+      const div = document.createElement('div');
+      div.className = 'msg ' + m.role + (isFlagged ? ' flagged' : '');
+      const toolsLabel = m.tools_used.length ? ` &middot; Tools: ${m.tools_used.join(', ')}` : '';
+      const modelLabel = m.model ? ` &middot; ${m.model}` : '';
+      const pillLabel = isFlagged ? '&#9888; First issue (click to clear)' : 'Flag as first issue';
+      div.innerHTML = `
+        <div class="msg-head">
+          <span>#${idx + 1} ${m.role.toUpperCase()}${escapeHtml(modelLabel)}${escapeHtml(toolsLabel)}</span>
+          <span style="display:inline-flex;align-items:center;gap:8px;">
+            <span>${m.timestamp ? escapeHtml(new Date(m.timestamp).toLocaleString()) : ''}</span>
+            <span class="flag-pill">${pillLabel}</span>
+          </span>
+        </div>
+        <div class="msg-body"></div>
+      `;
+      div.querySelector('.msg-body').textContent = m.text || '(tool call only)';
+      div.addEventListener('click', () => {
+        firstErrorIndex = (firstErrorIndex === idx) ? null : idx;
+        if (firstErrorIndex === null) flagNoteInput.value = '';
+        renderPreview();
+      });
+      previewBox.appendChild(div);
+    });
+  }
+
+  clearFlagBtn.addEventListener('click', () => {
+    firstErrorIndex = null;
+    flagNoteInput.value = '';
+    renderPreview();
+  });
+
   function selectConversation(conv) {
     activeConversation = conv;
+    firstErrorIndex = null;
+    flagNoteInput.value = '';
     metaHarness.value = conv.harness || 'other';
     metaHarnessVer.value = conv.harness_version || '';
     metaModels.value = conv.models_used.join(', ');
@@ -1212,23 +1353,7 @@
       <div class="stat">Reasoning blocks stripped: <b>${conv.thinking_skipped || 0}</b></div>
     `;
 
-    previewBox.innerHTML = '';
-    for (const m of conv.messages) {
-      const div = document.createElement('div');
-      div.className = 'msg ' + m.role;
-      const toolsLabel = m.tools_used.length ? ` &middot; Tools: ${m.tools_used.join(', ')}` : '';
-      const modelLabel = m.model ? ` &middot; ${m.model}` : '';
-      div.innerHTML = `
-        <div class="msg-head">
-          <span>#${m.index + 1} ${m.role.toUpperCase()}${escapeHtml(modelLabel)}${escapeHtml(toolsLabel)}</span>
-          <span>${m.timestamp ? escapeHtml(new Date(m.timestamp).toLocaleString()) : ''}</span>
-        </div>
-        <div class="msg-body"></div>
-      `;
-      div.querySelector('.msg-body').textContent = m.text || '(tool call only)';
-      previewBox.appendChild(div);
-    }
-
+    renderPreview();
     reviewCard.classList.remove('hidden');
     reviewCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -1251,18 +1376,24 @@
       .map(s => s.trim())
       .filter(Boolean);
 
+    const errorNote = firstErrorIndex !== null ? (flagNoteInput.value.trim() || null) : null;
     const payload = {
       harness,
       harness_version: harnessVersion,
       models_used: models.length ? models : ['unknown'],
       exported_at: new Date().toISOString(),
+      annotation: {
+        first_error_message_index: firstErrorIndex,
+        first_error_note: errorNote
+      },
       messages: activeConversation.messages.map((m, idx) => ({
         index: idx,
         timestamp: m.timestamp,
         role: m.role,
         model: m.model,
         text: m.text,
-        tools_used: m.tools_used
+        tools_used: m.tools_used,
+        is_first_error: firstErrorIndex === idx
       }))
     };
 
@@ -1287,6 +1418,8 @@
     chatSearch.value = '';
     parsedConversations = [];
     activeConversation = null;
+    firstErrorIndex = null;
+    flagNoteInput.value = '';
     pickerCard.classList.add('hidden');
     reviewCard.classList.add('hidden');
     clearAlert();
@@ -1320,6 +1453,8 @@
     reviewCard.classList.add('hidden');
     parsedConversations = [];
     activeConversation = null;
+    firstErrorIndex = null;
+    flagNoteInput.value = '';
 
     const allFiles = Array.from(fileList || []);
     if (allFiles.length === 0) {
