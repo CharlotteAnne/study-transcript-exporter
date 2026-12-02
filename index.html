@@ -1218,21 +1218,51 @@
     throw new Error('Unrecognized JSONL format. Supported: Antigravity, Claude Code / Science, and Codex CLI transcripts.');
   }
 
+  function cleanAntigravityUserText(raw) {
+    if (typeof raw !== 'string') return '';
+    // If the step contains a <USER_REQUEST>...</USER_REQUEST> block, extract just the user's request(s)
+    const reqMatches = [...raw.matchAll(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/g)];
+    if (reqMatches.length > 0) {
+      return reqMatches.map(m => m[1].trim()).filter(Boolean).join('\n\n');
+    }
+    // Skip pure system/subagent wakeup turns that have no user request
+    if (raw.includes('<SYSTEM_MESSAGE>') && !raw.includes('<USER_REQUEST>')) {
+      return '';
+    }
+    // Strip trailing metadata tags if present
+    return raw
+      .replace(/<ADDITIONAL_METADATA>[\s\S]*?<\/ADDITIONAL_METADATA>/g, '')
+      .replace(/<USER_SETTINGS_CHANGE>[\s\S]*?<\/USER_SETTINGS_CHANGE>/g, '')
+      .trim();
+  }
+
   function parseAntigravityJsonl(objs, fileName) {
     const messages = [];
     const models = new Set();
+    let currentModel = null;
     let thinkingSkipped = 0;
 
     for (const o of objs) {
       if (o.thinking) thinkingSkipped++;
-      if (o.model) models.add(o.model);
+      if (o.model) { currentModel = o.model; models.add(o.model); }
+
+      // Extract model selection changes from metadata if present
+      if (typeof o.content === 'string') {
+        const mSel = o.content.match(/Model Selection`? from .*? to ([^\n.<]+)/);
+        if (mSel && mSel[1]) {
+          currentModel = mSel[1].trim();
+          models.add(currentModel);
+        }
+      }
 
       let role = null;
       if (o.type === 'USER_INPUT' || o.source === 'USER_EXPLICIT') role = 'user';
       else if (o.type === 'PLANNER_RESPONSE') role = 'assistant';
       else continue;
 
-      const text = typeof o.content === 'string' ? o.content.trim() : '';
+      let text = typeof o.content === 'string' ? o.content.trim() : '';
+      if (role === 'user') text = cleanAntigravityUserText(text);
+
       const tools = [];
       if (Array.isArray(o.tool_calls)) {
         for (const tc of o.tool_calls) {
@@ -1246,7 +1276,7 @@
         index: messages.length,
         timestamp: toIso(o.created_at),
         role,
-        model: role === 'assistant' ? (o.model || null) : null,
+        model: role === 'assistant' ? (o.model || currentModel || null) : null,
         text,
         tools_used: [...new Set(tools)]
       });
@@ -1326,12 +1356,47 @@
     }];
   }
 
+  function isCodexBoilerplate(text) {
+    const t = (text || '').trim();
+    if (!t) return true;
+    const prefixes = [
+      '# AGENTS.md',
+      '<environment_context>',
+      '<permissions instructions>',
+      '<collaboration_mode>',
+      '<user_instructions>',
+      '<INSTRUCTIONS>',
+      '<skills_instructions>',
+      '<turn_aborted>',
+      '<system_instructions>'
+    ];
+    if (prefixes.some(p => t.startsWith(p))) return true;
+    if (t.includes('AGENTS.md instructions for ') && t.includes('<INSTRUCTIONS>')) return true;
+    return false;
+  }
+
   function parseCodexJsonl(objs, fileName) {
     const messages = [];
     const models = new Set();
     let currentModel = null;
     let harnessVersion = null;
     let thinkingSkipped = 0;
+
+    function pushUniqueMessage(role, text, timestamp, model) {
+      const clean = (text || '').trim();
+      if (!clean) return;
+      // Avoid duplicates when Codex emits the same turn in both response_item and event_msg
+      const lastSameRole = [...messages].reverse().find(m => m.role === role && m.text);
+      if (lastSameRole && lastSameRole.text === clean) return;
+      messages.push({
+        index: messages.length,
+        timestamp: toIso(timestamp),
+        role,
+        model: role === 'assistant' ? model : null,
+        text: clean,
+        tools_used: []
+      });
+    }
 
     for (const o of objs) {
       const p = o.payload || {};
@@ -1342,6 +1407,20 @@
       }
       if (o.type === 'turn_context') {
         if (p.model) { currentModel = p.model; models.add(p.model); }
+        continue;
+      }
+      if (o.type === 'event_msg') {
+        if (p.type === 'user_message') {
+          const txt = typeof p.message === 'string' ? p.message : (typeof p.text === 'string' ? p.text : '');
+          if (txt && !isCodexBoilerplate(txt)) {
+            pushUniqueMessage('user', txt, o.timestamp, null);
+          }
+        } else if (p.type === 'agent_message') {
+          const txt = typeof p.message === 'string' ? p.message : (typeof p.text === 'string' ? p.text : '');
+          if (txt) pushUniqueMessage('assistant', txt, o.timestamp, currentModel);
+        } else if (p.type === 'agent_reasoning') {
+          thinkingSkipped++;
+        }
         continue;
       }
       if (o.type === 'response_item') {
@@ -1372,27 +1451,26 @@
           if (role !== 'user' && role !== 'assistant') continue;
           const textParts = [];
           if (typeof p.content === 'string') {
-            textParts.push(p.content);
+            if (role !== 'user' || !isCodexBoilerplate(p.content)) {
+              textParts.push(p.content);
+            }
           } else if (Array.isArray(p.content)) {
             for (const c of p.content) {
               if (c && (c.type === 'input_text' || c.type === 'output_text' || c.type === 'text') && typeof c.text === 'string') {
+                if (role === 'user' && isCodexBoilerplate(c.text)) continue;
                 textParts.push(c.text);
               }
             }
           }
           const text = textParts.join('\n').trim();
           if (!text) continue;
-          messages.push({
-            index: messages.length,
-            timestamp: toIso(o.timestamp),
-            role,
-            model: role === 'assistant' ? currentModel : null,
-            text,
-            tools_used: []
-          });
+          pushUniqueMessage(role, text, o.timestamp, currentModel);
         }
       }
     }
+
+    // Re-index cleanly
+    messages.forEach((m, i) => { m.index = i; });
 
     return [{
       title: fileName,
@@ -1914,9 +1992,16 @@
     }
   }
 
-  async function collectHandleRecursively(handle, pathPrefix = '') {
-    if (!handle) return [];
+  const SKIP_DIRS = new Set(['steps', 'scratch', 'browser_sandbox', 'subagents', 'tool-results', 'node_modules', '.git', 'memory', 'media']);
+  function isRelevantTranscriptName(name) {
+    const lower = (name || '').toLowerCase();
+    return lower.endsWith('.jsonl') || lower.endsWith('.jsonl.zst') || lower === 'conversations.json';
+  }
+
+  async function collectHandleRecursively(handle, pathPrefix = '', depth = 0) {
+    if (!handle || depth > 6) return [];
     if (handle.kind === 'file') {
+      if (!isRelevantTranscriptName(handle.name)) return [];
       try {
         const file = await handle.getFile();
         file._relativePath = pathPrefix + handle.name;
@@ -1927,22 +2012,49 @@
     }
     if (handle.kind === 'directory') {
       const files = [];
+      let sawSystemGenerated = false;
       try {
-        for await (const [, child] of handle.entries()) {
-          const sub = await collectHandleRecursively(child, pathPrefix + handle.name + '/');
-          files.push(...sub);
+        for await (const [name, child] of handle.entries()) {
+          if (child.kind === 'directory') {
+            if (SKIP_DIRS.has(name.toLowerCase())) continue;
+            if (name === '.system_generated') sawSystemGenerated = true;
+            // Inside .system_generated, only descend into logs/
+            if (handle.name === '.system_generated' && name !== 'logs') continue;
+            const sub = await collectHandleRecursively(child, pathPrefix + handle.name + '/', depth + 1);
+            files.push(...sub);
+          } else if (child.kind === 'file' && isRelevantTranscriptName(name)) {
+            const sub = await collectHandleRecursively(child, pathPrefix + handle.name + '/', depth + 1);
+            files.push(...sub);
+          }
         }
       } catch (err) {
         console.warn('Directory read error:', err);
+      }
+      // Explicitly probe .system_generated/logs/ in case the browser hides dot-folders during iteration (Antigravity brain/)
+      if (!sawSystemGenerated && handle.name !== '.system_generated' && depth <= 2) {
+        try {
+          const sysDir = await handle.getDirectoryHandle('.system_generated');
+          const logsDir = await sysDir.getDirectoryHandle('logs');
+          for (const fname of ['transcript_full.jsonl', 'transcript.jsonl']) {
+            try {
+              const fh = await logsDir.getFileHandle(fname);
+              const f = await fh.getFile();
+              f._relativePath = `${pathPrefix}${handle.name}/.system_generated/logs/${fname}`;
+              files.push(f);
+              break; // prefer transcript_full.jsonl
+            } catch { /* try next */ }
+          }
+        } catch { /* not an Antigravity conversation dir */ }
       }
       return files;
     }
     return [];
   }
 
-  async function collectEntriesRecursively(entry, pathPrefix = '') {
-    if (!entry) return [];
+  async function collectEntriesRecursively(entry, pathPrefix = '', depth = 0) {
+    if (!entry || depth > 6) return [];
     if (entry.isFile) {
+      if (!isRelevantTranscriptName(entry.name)) return [];
       return new Promise((resolve) => {
         entry.file((file) => {
           file._relativePath = pathPrefix + file.name;
@@ -1971,7 +2083,13 @@
       });
       const files = [];
       for (const child of entries) {
-        const sub = await collectEntriesRecursively(child, pathPrefix + entry.name + '/');
+        if (child.isDirectory) {
+          if (SKIP_DIRS.has(child.name.toLowerCase())) continue;
+          if (entry.name === '.system_generated' && child.name !== 'logs') continue;
+        } else if (child.isFile && !isRelevantTranscriptName(child.name)) {
+          continue;
+        }
+        const sub = await collectEntriesRecursively(child, pathPrefix + entry.name + '/', depth + 1);
         files.push(...sub);
       }
       return files;
