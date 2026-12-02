@@ -758,7 +758,7 @@
   </section>
 
   <!-- STEP 2: DROP FOLDER OR FILE -->
-  <section class="card">
+  <section class="card hidden" id="dropCard">
     <h2><span class="step-badge">2</span> Drop your chat file or folder here</h2>
     <div class="dropzone" id="dropzone">
       <div class="drop-icon">&#128194;</div>
@@ -1020,6 +1020,7 @@
   });
 
   // Mode selector (Web browser vs Desktop app)
+  const dropCard = $('dropCard');
   const dropTitle = $('dropTitle');
   const dropSub = $('dropSub');
   document.querySelectorAll('.mode-card').forEach(card => {
@@ -1029,6 +1030,7 @@
       card.classList.add('active');
       const mode = card.dataset.mode;
       $('mode-' + mode).classList.add('active');
+      dropCard.classList.remove('hidden');
       if (mode === 'web') {
         dropTitle.innerHTML = 'Drag &amp; drop your downloaded <code>.json</code> chat file here';
         dropSub.innerHTML = 'From the <b>Export Chat JSON</b> bookmarklet, or an Export Data <code>.zip</code>';
