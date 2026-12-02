@@ -355,12 +355,14 @@
     border-radius: 8px;
     border: 1px solid var(--border);
     background: #fff;
-    cursor: pointer;
     transition: border-color 0.15s, background 0.15s;
   }
-  .msg:hover { background: #f8fafc; }
+  .msg.assistant {
+    border-left: 4px solid var(--green);
+    cursor: pointer;
+  }
+  .msg.assistant:hover { background: #f8fafc; }
   .msg.user { border-left: 4px solid var(--accent); }
-  .msg.assistant { border-left: 4px solid var(--green); }
   .msg.flagged {
     background: var(--red-soft);
     border-color: #fca5a5;
@@ -735,7 +737,7 @@
     <div class="stats-row" id="statsRow"></div>
 
     <div class="flag-bar" id="flagBar">
-      <span id="flagBarText"><strong>&#9888; REQUIRED:</strong> Click the <strong>first message where something went wrong</strong> below to flag it for the study.</span>
+      <span id="flagBarText"><strong>&#9888; REQUIRED:</strong> Click the <strong>first AI response where something went wrong</strong> below to flag it for the study.</span>
       <div class="flag-bar-actions">
         <button type="button" class="btn-no-error" id="noErrorBtn">Nothing went wrong</button>
         <button type="button" class="btn-copy hidden" id="clearFlagBtn">Change selection</button>
@@ -1557,7 +1559,7 @@
       downloadBtn.disabled = false;
     } else {
       flagBar.classList.remove('is-done');
-      flagBarText.innerHTML = '<strong>&#9888; REQUIRED:</strong> Click the <strong>first message where something went wrong</strong> below to flag it for the study.';
+      flagBarText.innerHTML = '<strong>&#9888; REQUIRED:</strong> Click the <strong>first AI response where something went wrong</strong> below to flag it for the study.';
       noErrorBtn.classList.remove('hidden');
       clearFlagBtn.classList.add('hidden');
       flagNoteRow.classList.add('hidden');
@@ -1567,28 +1569,33 @@
     previewBox.innerHTML = '';
     activeConversation.messages.forEach((m, idx) => {
       if (!m.text || !m.text.trim()) return; // Hide tool-call-only turns from visual preview (still kept in exported JSON)
-      const isFlagged = firstErrorIndex === idx;
+      const isAssistant = m.role === 'assistant';
+      const isFlagged = isAssistant && firstErrorIndex === idx;
       const div = document.createElement('div');
       div.className = 'msg ' + m.role + (isFlagged ? ' flagged' : '');
       const modelLabel = m.model ? ` &middot; ${m.model}` : '';
-      const pillLabel = isFlagged ? '&#9888; First issue (click to clear)' : 'Flag as first issue';
+      const pillHtml = isAssistant
+        ? `<span class="flag-pill">${isFlagged ? '&#9888; First issue (click to clear)' : 'Flag as first issue'}</span>`
+        : '';
       div.innerHTML = `
         <div class="msg-head">
           <span>#${idx + 1} ${m.role.toUpperCase()}${escapeHtml(modelLabel)}</span>
           <span style="display:inline-flex;align-items:center;gap:8px;">
             <span>${m.timestamp ? escapeHtml(new Date(m.timestamp).toLocaleString()) : ''}</span>
-            <span class="flag-pill">${pillLabel}</span>
+            ${pillHtml}
           </span>
         </div>
         <div class="msg-body"></div>
       `;
       div.querySelector('.msg-body').textContent = m.text;
-      div.addEventListener('click', () => {
-        markedNoError = false;
-        firstErrorIndex = (firstErrorIndex === idx) ? null : idx;
-        if (firstErrorIndex === null) flagNoteInput.value = '';
-        renderPreview();
-      });
+      if (isAssistant) {
+        div.addEventListener('click', () => {
+          markedNoError = false;
+          firstErrorIndex = (firstErrorIndex === idx) ? null : idx;
+          if (firstErrorIndex === null) flagNoteInput.value = '';
+          renderPreview();
+        });
+      }
       previewBox.appendChild(div);
     });
   }
