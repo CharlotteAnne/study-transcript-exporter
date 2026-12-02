@@ -178,6 +178,23 @@
     flex-shrink: 0;
   }
   .btn-copy:hover { background: #e2e8f0; }
+  .bookmarklet-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 6px 12px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: grab;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+  }
+  .bookmarklet-btn:hover { background: var(--accent-hover); }
+  .bookmarklet-btn:active { cursor: grabbing; }
   .folder-pill {
     display: inline-flex;
     align-items: center;
@@ -629,8 +646,11 @@
         <div class="guide-box">
           <h3>Cloud (Claude.ai / Web)</h3>
           <ol>
-            <li><b>Fastest (2 sec):</b> On your chat page, press <b>Cmd + S</b> (Mac) or <b>Ctrl + S</b> (Win) and <b>drag the saved <code>.html</code> file below</b>.</li>
-            <li><i>Or</i> go to <b>Settings &rarr; Privacy &rarr; Export Data</b> and drag the emailed <code>.zip</code> below.</li>
+            <li><b>One-time setup:</b> Drag this button onto your browser's <b>Bookmarks Bar</b>:<br/>
+              <a class="bookmarklet-btn js-bookmarklet" href="#">&#128206; Export Chat JSON</a>
+            </li>
+            <li>Open your Claude chat, click <b>Export Chat JSON</b> in your bookmarks bar, then drag the downloaded <code>.json</code> file into Step 2.</li>
+            <li><i>Fallback:</i> <b>Settings &rarr; Privacy &rarr; Export Data</b> &rarr; drag the emailed <code>.zip</code> below.</li>
           </ol>
         </div>
       </div>
@@ -653,8 +673,11 @@
         <div class="guide-box">
           <h3>Cloud (ChatGPT / Codex Web)</h3>
           <ol>
-            <li><b>Fastest (2 sec):</b> On your chat page, press <b>Cmd + S</b> (Mac) or <b>Ctrl + S</b> (Win) and <b>drag the saved <code>.html</code> file below</b>.</li>
-            <li><i>Or</i> go to <b>Settings &rarr; Data Controls &rarr; Export Data</b> and drag the emailed <code>.zip</code> below.</li>
+            <li><b>One-time setup:</b> Drag this button onto your browser's <b>Bookmarks Bar</b>:<br/>
+              <a class="bookmarklet-btn js-bookmarklet" href="#">&#128206; Export Chat JSON</a>
+            </li>
+            <li>Open your ChatGPT chat, click <b>Export Chat JSON</b> in your bookmarks bar, then drag the downloaded <code>.json</code> file into Step 2.</li>
+            <li><i>Fallback:</i> <b>Settings &rarr; Data Controls &rarr; Export Data</b> &rarr; drag the emailed <code>.zip</code> below.</li>
           </ol>
         </div>
       </div>
@@ -928,6 +951,17 @@
   let activeConversation = null;
   let firstErrorIndex = null;
   let markedNoError = false;
+
+  // Populate draggable bookmarklet links (captures full un-virtualized ChatGPT / Claude.ai web chats)
+  const bookmarkletSource = `(async()=>{try{const h=location.hostname,p=location.pathname;const dl=(obj,name)=>{const b=new Blob([JSON.stringify([obj],null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u);};if(h.includes('chatgpt.com')||h.includes('openai.com')){const m=p.match(/\\/c\\/([a-f0-9-]+)/i);if(!m)return alert('Open a specific ChatGPT conversation first.');const s=await fetch('/api/auth/session',{credentials:'include'}).then(r=>r.json());const hdr=s&&s.accessToken?{Authorization:'Bearer '+s.accessToken}:{};const r=await fetch('/backend-api/conversation/'+m[1],{credentials:'include',headers:hdr});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();dl(d,'chatgpt_chat_'+m[1].slice(0,8)+'.json');}else if(h.includes('claude.ai')){const m=p.match(/\\/chat\\/([a-f0-9-]+)/i);if(!m)return alert('Open a specific Claude.ai conversation first.');const ck=document.cookie.match(/lastActiveOrg=([^;]+)/);let org=ck?decodeURIComponent(ck[1]):null;if(!org){const orgs=await fetch('/api/organizations',{credentials:'include'}).then(r=>r.json());org=orgs&&orgs[0]&&orgs[0].uuid;}if(!org)throw new Error('Could not find Claude organization ID.');const r=await fetch('/api/organizations/'+org+'/chat_conversations/'+m[1]+'?tree=True&rendering_mode=messages&render_all_tools=true',{credentials:'include'});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();dl(d,'claude_chat_'+m[1].slice(0,8)+'.json');}else{alert('Click this bookmark while viewing a ChatGPT (chatgpt.com) or Claude (claude.ai) conversation.');}}catch(e){alert('Export failed: '+(e&&e.message?e.message:e)+'\\n\\nFallback: use Settings -> Export Data.');}})();`;
+  const bookmarkletHref = 'javascript:' + encodeURIComponent(bookmarkletSource);
+  document.querySelectorAll('.js-bookmarklet').forEach(a => {
+    a.setAttribute('href', bookmarkletHref);
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      alert('Drag this button up onto your browser\'s Bookmarks Bar (Cmd+Shift+B on Mac / Ctrl+Shift+B on Windows to show it), then click it while viewing a ChatGPT or Claude.ai chat!');
+    });
+  });
 
   // Tabs
   document.querySelectorAll('.tab-btn').forEach(btn => {
