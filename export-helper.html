@@ -808,10 +808,13 @@
       <div class="field">
         <label for="metaHarness">Harness / App</label>
         <select id="metaHarness">
-          <option value="claude_code">Claude Code</option>
+          <option value="claude_code">Claude Code (CLI)</option>
+          <option value="claude_vscode">Claude Code (VS Code Extension)</option>
           <option value="claude_science">Claude Science</option>
-          <option value="claude_web">Claude.ai / Claude Desktop</option>
+          <option value="claude_desktop">Claude Desktop App</option>
+          <option value="claude_web">Claude.ai (Web)</option>
           <option value="codex_app">Codex / ChatGPT Desktop App</option>
+          <option value="codex_vscode">Codex (VS Code Extension)</option>
           <option value="codex_cli">Codex CLI (Local)</option>
           <option value="codex_web">ChatGPT / Codex Web</option>
           <option value="antigravity">Antigravity</option>
@@ -1563,10 +1566,22 @@
     const messages = [];
     const models = new Set();
     let harnessVersion = null;
+    let detectedHarness = 'claude_code';
+    let rawOrigin = null;
     let thinkingSkipped = 0;
 
     for (const o of objs) {
       if (!harnessVersion && o.version) harnessVersion = String(o.version);
+      if (!rawOrigin) {
+        const ep = [o.entrypoint, o.client, o.source].filter(Boolean).join(' ').trim();
+        if (ep) {
+          rawOrigin = ep;
+          const lowerEp = ep.toLowerCase();
+          if (lowerEp.includes('science')) detectedHarness = 'claude_science';
+          else if (lowerEp.includes('vscode') || lowerEp.includes('cursor') || lowerEp.includes('ide')) detectedHarness = 'claude_vscode';
+          else if (lowerEp.includes('desktop')) detectedHarness = 'claude_desktop';
+        }
+      }
       if (o.type !== 'user' && o.type !== 'assistant') continue;
       if (o.isMeta) continue;
 
@@ -1614,8 +1629,9 @@
     return [{
       title: fileName,
       updated_at: messages.length ? messages[messages.length - 1].timestamp : null,
-      harness: 'claude_code',
+      harness: detectedHarness,
       harness_version: harnessVersion,
+      harness_raw_origin: rawOrigin,
       models_used: [...models],
       thinking_skipped: thinkingSkipped,
       messages
@@ -1647,6 +1663,7 @@
     let currentModel = null;
     let harnessVersion = null;
     let detectedHarness = 'codex_cli';
+    let rawOrigin = null;
     let thinkingSkipped = 0;
 
     function pushUniqueMessage(role, text, timestamp, model) {
@@ -1670,9 +1687,15 @@
       if (o.type === 'session_meta') {
         if (p.cli_version) harnessVersion = String(p.cli_version);
         if (p.model) { currentModel = p.model; models.add(p.model); }
-        const orig = [p.originator, p.source, p.client_name, p.surface].filter(Boolean).join(' ').toLowerCase();
-        if (orig && (orig.includes('desktop') || orig.includes('app') || orig.includes('chatgpt') || orig.includes('gui') || orig.includes('electron') || orig.includes('vscode'))) {
-          detectedHarness = 'codex_app';
+        const origRaw = [p.originator, p.source, p.client_name, p.surface].filter(Boolean).join(' ').trim();
+        if (origRaw) {
+          rawOrigin = origRaw;
+          const orig = origRaw.toLowerCase();
+          if (orig.includes('vscode') || orig.includes('ide') || orig.includes('cursor')) {
+            detectedHarness = 'codex_vscode';
+          } else if (orig.includes('desktop') || orig.includes('app') || orig.includes('chatgpt') || orig.includes('gui') || orig.includes('electron')) {
+            detectedHarness = 'codex_app';
+          }
         }
         continue;
       }
@@ -1748,6 +1771,7 @@
       updated_at: messages.length ? messages[messages.length - 1].timestamp : null,
       harness: detectedHarness,
       harness_version: harnessVersion,
+      harness_raw_origin: rawOrigin,
       models_used: [...models],
       thinking_skipped: thinkingSkipped,
       messages
@@ -2155,6 +2179,7 @@
     const payload = {
       harness,
       harness_version: harnessVersion,
+      harness_raw_origin: activeConversation.harness_raw_origin || null,
       models_used: models.length ? models : ['unknown'],
       exported_at: new Date().toISOString(),
       annotation: {
