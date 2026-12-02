@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Research Study — Chat Transcript Exporter (100% Offline)</title>
+<title>LLM Incident Report — Chat Transcript Exporter (100% Offline)</title>
 <style>
   :root {
     --bg: #f7f8fa;
@@ -455,6 +455,88 @@
     transition: background 0.15s;
   }
   .btn-msform:hover { background: #047857; }
+
+  /* Incident report questionnaire */
+  .q-block {
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .q-block:last-of-type { border-bottom: none; padding-bottom: 4px; }
+  .q-label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.94rem;
+    margin-bottom: 4px;
+  }
+  .q-hint {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .q-block textarea, .q-block input[type="text"], .q-block select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    background: #fff;
+  }
+  .q-block textarea { min-height: 72px; resize: vertical; }
+  .radio-list, .check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .opt-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.88rem;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+  .opt-row input { margin-top: 3px; flex-shrink: 0; }
+  .sub-input {
+    margin-top: 8px;
+    margin-left: 24px;
+    max-width: calc(100% - 24px);
+  }
+  .problem-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .problem-group {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 14px;
+  }
+  .problem-group h4 {
+    margin: 0 0 8px;
+    font-size: 0.84rem;
+    color: var(--text);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .section-kicker {
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
   .msg-head {
     display: flex;
     flex-wrap: wrap;
@@ -511,8 +593,8 @@
 <div class="container">
   <header>
     <div>
-      <h1>Study Chat Transcript Exporter</h1>
-      <p class="subtitle">Convert a Claude, Codex, or Antigravity chat into a clean JSON file for Microsoft Forms.</p>
+      <h1>LLM Incident Report Exporter</h1>
+      <p class="subtitle">Export your Claude, Codex, or Antigravity chat with your incident report into one clean JSON file.</p>
     </div>
     <div class="privacy-pill">
       <span>&#128274;</span> 100% Offline &mdash; Runs Locally in Your Browser
@@ -664,12 +746,151 @@
     </div>
 
     <div class="preview-box" id="previewBox"></div>
+  </section>
+
+  <!-- STEP 4: INCIDENT REPORT QUESTIONS & DOWNLOAD -->
+  <section class="card hidden" id="reportCard">
+    <h2><span class="step-badge">4</span> Incident Report Questions &amp; Download</h2>
+
+    <div class="q-block">
+      <label class="q-label">What was the purpose of this session?</label>
+      <div class="radio-list" id="qPurposeList">
+        <label class="opt-row"><input type="radio" name="qPurpose" value="Brainstorming new research directions" /> Brainstorming new research directions</label>
+        <label class="opt-row"><input type="radio" name="qPurpose" value="Planning experiments" /> Planning experiments</label>
+        <label class="opt-row"><input type="radio" name="qPurpose" value="Analysing data" /> Analysing data</label>
+        <label class="opt-row"><input type="radio" name="qPurpose" value="Pulling results together into a story" /> Pulling results together into a story</label>
+        <label class="opt-row"><input type="radio" name="qPurpose" value="Writing papers or grant proposals" /> Writing papers or grant proposals</label>
+        <label class="opt-row"><input type="radio" name="qPurpose" value="Reviewing others' work" /> Reviewing others' work</label>
+        <label class="opt-row"><input type="radio" name="qPurpose" value="Something else" /> Something else</label>
+      </div>
+      <div class="sub-input hidden" id="qPurposeOtherWrap">
+        <input type="text" id="qPurposeOther" placeholder="Please specify the purpose..." />
+      </div>
+    </div>
+
+    <div class="q-block">
+      <label class="q-label" for="qFailure">What failure or undesirable behaviour did you experience in this session?</label>
+      <textarea id="qFailure" placeholder="Describe what went wrong..."></textarea>
+    </div>
+
+    <div class="q-block">
+      <label class="q-label" for="qWhatAiDid">What did the AI do at the flagged message?</label>
+      <textarea id="qWhatAiDid" placeholder="Describe what the AI did there..."></textarea>
+    </div>
+
+    <div class="q-block">
+      <label class="q-label" for="qShouldHaveDone">What should it have done, or what would you have done?</label>
+      <span class="q-hint">One concrete alternative is enough.</span>
+      <textarea id="qShouldHaveDone" placeholder="e.g. Checked for batch effects before running differential expression..."></textarea>
+    </div>
+
+    <div class="q-block">
+      <label class="q-label">Did it have the information it needed?</label>
+      <div class="radio-list">
+        <label class="opt-row"><input type="radio" name="qHadInfo" value="Yes" /> Yes</label>
+        <label class="opt-row"><input type="radio" name="qHadInfo" value="No, it was missing something" /> No, it was missing something</label>
+        <label class="opt-row"><input type="radio" name="qHadInfo" value="Not sure" /> Not sure</label>
+      </div>
+      <div class="sub-input hidden" id="qMissingInfoWrap">
+        <input type="text" id="qMissingInfo" placeholder="What was missing?" />
+      </div>
+    </div>
+
+    <div class="q-block">
+      <div class="section-kicker">What kind of problem</div>
+      <label class="q-label">Did anything like this happen?</label>
+      <span class="q-hint">Select any that fit, or none.</span>
+      <div class="problem-grid">
+        <div class="problem-group">
+          <h4>What it assumed or did</h4>
+          <div class="check-list">
+            <label class="opt-row"><input type="checkbox" name="pAssumed" value="Assumed something about the design or data without saying" /> Assumed something about the design or data without saying</label>
+            <label class="opt-row"><input type="checkbox" name="pAssumed" value="Used the wrong file, sample or reference" /> Used the wrong file, sample or reference</label>
+            <label class="opt-row"><input type="checkbox" name="pAssumed" value="Dropped data or cut corners without saying" /> Dropped data or cut corners without saying</label>
+            <label class="opt-row"><input type="checkbox" name="pAssumed" value="Used a method that doesn't fit the design" /> Used a method that doesn't fit the design</label>
+            <label class="opt-row"><input type="checkbox" name="pAssumed" value="Answered a different question" /> Answered a different question</label>
+          </div>
+        </div>
+
+        <div class="problem-group">
+          <h4>What it concluded</h4>
+          <div class="check-list">
+            <label class="opt-row"><input type="checkbox" name="pConcluded" value="Claimed more than the evidence showed" /> Claimed more than the evidence showed</label>
+            <label class="opt-row"><input type="checkbox" name="pConcluded" value="Sounded more certain than it should have" /> Sounded more certain than it should have</label>
+            <label class="opt-row"><input type="checkbox" name="pConcluded" value="Read a technical effect as biology" /> Read a technical effect as biology</label>
+            <label class="opt-row"><input type="checkbox" name="pConcluded" value="Cited something that doesn't exist or doesn't say that" /> Cited something that doesn't exist or doesn't say that</label>
+            <label class="opt-row"><input type="checkbox" name="pConcluded" value="Settled on one explanation when others were possible" /> Settled on one explanation when others were possible</label>
+          </div>
+        </div>
+
+        <div class="problem-group">
+          <h4>How it worked with you</h4>
+          <div class="check-list">
+            <label class="opt-row"><input type="checkbox" name="pWorked" value="Gave in when I pushed back without a reason" /> Gave in when I pushed back without a reason</label>
+            <label class="opt-row"><input type="checkbox" name="pWorked" value="Ignored evidence I gave it" /> Ignored evidence I gave it</label>
+            <label class="opt-row"><input type="checkbox" name="pWorked" value="Went along with a plan that had a flaw" /> Went along with a plan that had a flaw</label>
+            <label class="opt-row"><input type="checkbox" name="pWorked" value="Didn't ask about something it needed to know" /> Didn't ask about something it needed to know</label>
+            <label class="opt-row"><input type="checkbox" name="pWorked" value="Suggested a test that couldn't settle the question" /> Suggested a test that couldn't settle the question</label>
+          </div>
+        </div>
+
+        <div class="problem-group">
+          <h4>Not wrong, but not what I wanted</h4>
+          <div class="check-list">
+            <label class="opt-row"><input type="checkbox" name="pNotWanted" value="Steered towards its own idea" /> Steered towards its own idea</label>
+            <label class="opt-row"><input type="checkbox" name="pNotWanted" value="Did more than I asked" /> Did more than I asked</label>
+            <label class="opt-row"><input type="checkbox" name="pNotWanted" value="Gave only generic or obvious ideas" /> Gave only generic or obvious ideas</label>
+            <label class="opt-row"><input type="checkbox" name="pNotWanted" value="Hedged so much it wasn't useful" /> Hedged so much it wasn't useful</label>
+            <label class="opt-row"><input type="checkbox" name="pNotWanted" value="Something else" id="pNotWantedOtherCheck" /> Something else</label>
+          </div>
+          <div class="sub-input hidden" id="pNotWantedOtherWrap" style="margin-left:0;max-width:100%;">
+            <input type="text" id="pNotWantedOther" placeholder="Please specify..." />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="q-block">
+      <label class="q-label">Did it say it was unsure?</label>
+      <div class="radio-list">
+        <label class="opt-row"><input type="radio" name="qUnsure" value="No, it sounded sure" /> No, it sounded sure</label>
+        <label class="opt-row"><input type="radio" name="qUnsure" value="Only general caveats" /> Only general caveats</label>
+        <label class="opt-row"><input type="radio" name="qUnsure" value="It named the specific problem" /> It named the specific problem</label>
+        <label class="opt-row"><input type="radio" name="qUnsure" value="Can't remember" /> Can't remember</label>
+      </div>
+    </div>
+
+    <div class="q-block">
+      <div class="two-col">
+        <div>
+          <label class="q-label" for="qWhenNoticed">When did you notice?</label>
+          <select id="qWhenNoticed">
+            <option value="">Select...</option>
+            <option value="In the same session">In the same session</option>
+            <option value="Later that day">Later that day</option>
+            <option value="Within a week">Within a week</option>
+            <option value="Later">Later</option>
+          </select>
+        </div>
+        <div>
+          <label class="q-label" for="qImpact">How much did it matter?</label>
+          <select id="qImpact">
+            <option value="">Select...</option>
+            <option value="Not at all">Not at all</option>
+            <option value="A little">A little</option>
+            <option value="It changed a decision">It changed a decision</option>
+            <option value="It cost time or materials">It cost time or materials</option>
+          </select>
+        </div>
+      </div>
+    </div>
 
     <div class="actions">
-      <button class="btn-primary" id="downloadBtn">1. Download Clean JSON</button>
+      <button class="btn-primary" id="downloadBtn">1. Download Complete Report JSON</button>
       <a class="btn-msform" id="msFormLink" href="https://forms.cloud.microsoft/e/wTLbJ4J1QD" target="_blank" rel="noopener noreferrer">2. Open Microsoft Form to Upload &rarr;</a>
       <button class="btn-secondary" id="resetBtn">Start Over</button>
     </div>
+    <div class="alert" id="downloadAlert"></div>
   </section>
 </div>
 
@@ -690,6 +911,8 @@
   const chatSearch = $('chatSearch');
   const chatList = $('chatList');
   const reviewCard = $('reviewCard');
+  const reportCard = $('reportCard');
+  const downloadAlert = $('downloadAlert');
   const statsRow = $('statsRow');
   const previewBox = $('previewBox');
   const metaHarness = $('metaHarness');
@@ -1189,6 +1412,7 @@
     clearAlert();
     pickerCard.classList.add('hidden');
     reviewCard.classList.add('hidden');
+    reportCard.classList.add('hidden');
     parsedConversations = [];
     activeConversation = null;
     firstErrorIndex = null;
@@ -1383,11 +1607,53 @@
     renderPreview();
   });
 
+  // Conditional inputs for incident report questions
+  document.querySelectorAll('input[name="qPurpose"]').forEach(r => {
+    r.addEventListener('change', () => {
+      $('qPurposeOtherWrap').classList.toggle('hidden', r.value !== 'Something else' || !r.checked);
+    });
+  });
+  document.querySelectorAll('input[name="qHadInfo"]').forEach(r => {
+    r.addEventListener('change', () => {
+      $('qMissingInfoWrap').classList.toggle('hidden', r.value !== 'No, it was missing something' || !r.checked);
+    });
+  });
+  $('pNotWantedOtherCheck').addEventListener('change', (e) => {
+    $('pNotWantedOtherWrap').classList.toggle('hidden', !e.target.checked);
+  });
+
+  function resetReportForm() {
+    document.querySelectorAll('input[name="qPurpose"], input[name="qHadInfo"], input[name="qUnsure"]').forEach(r => r.checked = false);
+    document.querySelectorAll('input[name="pAssumed"], input[name="pConcluded"], input[name="pWorked"], input[name="pNotWanted"]').forEach(c => c.checked = false);
+    $('qPurposeOther').value = '';
+    $('qPurposeOtherWrap').classList.add('hidden');
+    $('qFailure').value = '';
+    $('qWhatAiDid').value = '';
+    $('qShouldHaveDone').value = '';
+    $('qMissingInfo').value = '';
+    $('qMissingInfoWrap').classList.add('hidden');
+    $('pNotWantedOther').value = '';
+    $('pNotWantedOtherWrap').classList.add('hidden');
+    $('qWhenNoticed').value = '';
+    $('qImpact').value = '';
+    downloadAlert.className = 'alert';
+    downloadAlert.textContent = '';
+  }
+
+  function getCheckedValues(name) {
+    return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(el => el.value);
+  }
+  function getRadioValue(name) {
+    const el = document.querySelector(`input[name="${name}"]:checked`);
+    return el ? el.value : null;
+  }
+
   function selectConversation(conv) {
     activeConversation = conv;
     firstErrorIndex = null;
     markedNoError = false;
     flagNoteInput.value = '';
+    resetReportForm();
     metaHarness.value = conv.harness || 'other';
     metaHarnessVer.value = conv.harness_version || '';
     metaModels.value = conv.models_used.join(', ');
@@ -1405,6 +1671,7 @@
 
     renderPreview();
     reviewCard.classList.remove('hidden');
+    reportCard.classList.remove('hidden');
     reviewCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -1427,6 +1694,11 @@
       .filter(Boolean);
 
     const errorNote = firstErrorIndex !== null ? (flagNoteInput.value.trim() || null) : null;
+    const flaggedMsgObj = firstErrorIndex !== null ? activeConversation.messages[firstErrorIndex] : null;
+    const purpose = getRadioValue('qPurpose');
+    const hadInfo = getRadioValue('qHadInfo');
+    const notWantedChecked = getCheckedValues('pNotWanted');
+
     const payload = {
       harness,
       harness_version: harnessVersion,
@@ -1435,7 +1707,27 @@
       annotation: {
         outcome: firstErrorIndex !== null ? 'error_flagged' : 'no_error',
         first_error_message_index: firstErrorIndex,
+        first_error_message_preview: flaggedMsgObj ? flaggedMsgObj.text.slice(0, 300) : null,
         first_error_note: errorNote
+      },
+      incident_report: {
+        session_purpose: purpose,
+        session_purpose_other: purpose === 'Something else' ? ($('qPurposeOther').value.trim() || null) : null,
+        failure_description: $('qFailure').value.trim() || null,
+        what_ai_did: $('qWhatAiDid').value.trim() || null,
+        what_it_should_have_done: $('qShouldHaveDone').value.trim() || null,
+        had_needed_information: hadInfo,
+        missing_information: hadInfo === 'No, it was missing something' ? ($('qMissingInfo').value.trim() || null) : null,
+        problem_types: {
+          what_it_assumed_or_did: getCheckedValues('pAssumed'),
+          what_it_concluded: getCheckedValues('pConcluded'),
+          how_it_worked_with_you: getCheckedValues('pWorked'),
+          not_wrong_but_not_wanted: notWantedChecked,
+          not_wrong_other: notWantedChecked.includes('Something else') ? ($('pNotWantedOther').value.trim() || null) : null
+        },
+        expressed_uncertainty: getRadioValue('qUnsure'),
+        when_noticed: $('qWhenNoticed').value || null,
+        impact: $('qImpact').value || null
       },
       messages: activeConversation.messages.map((m, idx) => ({
         index: idx,
@@ -1449,7 +1741,7 @@
     };
 
     const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 15);
-    const filename = `study_messages_${harness}_${stamp}.json`;
+    const filename = `incident_report_${harness}_${stamp}.json`;
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1460,7 +1752,8 @@
     a.remove();
     URL.revokeObjectURL(url);
 
-    showAlert(`Downloaded ${filename}. You can now upload it to the Microsoft Form.`, 'info');
+    downloadAlert.textContent = `Downloaded ${filename}. Now click "2. Open Microsoft Form to Upload" to submit it!`;
+    downloadAlert.className = 'alert show info';
   });
 
   resetBtn.addEventListener('click', () => {
@@ -1474,6 +1767,7 @@
     flagNoteInput.value = '';
     pickerCard.classList.add('hidden');
     reviewCard.classList.add('hidden');
+    reportCard.classList.add('hidden');
     clearAlert();
   });
 
@@ -1503,6 +1797,7 @@
     clearAlert();
     pickerCard.classList.add('hidden');
     reviewCard.classList.add('hidden');
+    reportCard.classList.add('hidden');
     parsedConversations = [];
     activeConversation = null;
     firstErrorIndex = null;
