@@ -629,9 +629,8 @@
         <div class="guide-box">
           <h3>Cloud (Claude.ai / Web)</h3>
           <ol>
-            <li>Go to <b>Settings &rarr; Privacy &rarr; Export Data</b>.</li>
-            <li>Download the ZIP from your email and <b>drag it below</b>.</li>
-            <li>Pick only the single chat you want to share.</li>
+            <li><b>Fastest (2 sec):</b> On your chat page, press <b>Cmd + S</b> (Mac) or <b>Ctrl + S</b> (Win) and <b>drag the saved <code>.html</code> file below</b>.</li>
+            <li><i>Or</i> go to <b>Settings &rarr; Privacy &rarr; Export Data</b> and drag the emailed <code>.zip</code> below.</li>
           </ol>
         </div>
       </div>
@@ -640,7 +639,7 @@
     <div class="tab-panel" id="tab-codex">
       <div class="guide-grid">
         <div class="guide-box">
-          <h3>Local (Codex CLI)</h3>
+          <h3>Local (Codex / ChatGPT App or CLI)</h3>
           <p>Open Finder (<b>Cmd + Shift + G</b>) or File Explorer, paste the path below, then drag the <span class="folder-pill">&#128193; sessions</span> folder into Step 2.</p>
           <div class="path-row">
             <code>~/.codex</code>
@@ -652,11 +651,10 @@
           </div>
         </div>
         <div class="guide-box">
-          <h3>Cloud (Codex Web / ChatGPT)</h3>
+          <h3>Cloud (ChatGPT / Codex Web)</h3>
           <ol>
-            <li>Go to <b>Settings &rarr; Data Controls &rarr; Export Data</b>.</li>
-            <li>Download the ZIP from your email and <b>drag it below</b>.</li>
-            <li>Pick only the single chat you want to share.</li>
+            <li><b>Fastest (2 sec):</b> On your chat page, press <b>Cmd + S</b> (Mac) or <b>Ctrl + S</b> (Win) and <b>drag the saved <code>.html</code> file below</b>.</li>
+            <li><i>Or</i> go to <b>Settings &rarr; Data Controls &rarr; Export Data</b> and drag the emailed <code>.zip</code> below.</li>
           </ol>
         </div>
       </div>
@@ -686,14 +684,14 @@
     <div class="dropzone" id="dropzone">
       <div class="drop-icon">&#128194;</div>
       <strong>Drag &amp; drop your <span class="folder-pill">&#128193; projects</span>, <span class="folder-pill">&#128193; sessions</span>, or <span class="folder-pill">&#128193; brain</span> folder here</strong>
-      <span>Or drop an Export Data <code>.zip</code>, <code>conversations.json</code>, or single <code>.jsonl</code> / <code>.jsonl.zst</code> file</span>
+      <span>Or drop a saved web chat <code>.html</code> (<b>Cmd+S</b>), Export Data <code>.zip</code>, <code>conversations.json</code>, or <code>.jsonl</code> / <code>.jsonl.zst</code></span>
       <div class="dropzone-links">
         <span>Prefer to browse?</span>
         <button type="button" class="link-btn" id="chooseFolderBtn">Choose Folder</button>
         <span>&middot;</span>
         <button type="button" class="link-btn" id="chooseFileBtn">Choose File(s)</button>
       </div>
-      <input type="file" id="fileInput" accept=".zip,.json,.jsonl,.zst,.txt" multiple />
+      <input type="file" id="fileInput" accept=".html,.htm,.zip,.json,.jsonl,.zst,.txt" multiple />
       <input type="file" id="folderInput" webkitdirectory directory multiple />
     </div>
     <div class="alert" id="statusAlert"></div>
@@ -718,8 +716,9 @@
           <option value="claude_code">Claude Code</option>
           <option value="claude_science">Claude Science</option>
           <option value="claude_web">Claude.ai / Claude Desktop</option>
+          <option value="codex_app">Codex / ChatGPT Desktop App</option>
           <option value="codex_cli">Codex CLI (Local)</option>
-          <option value="codex_web">Codex Web / ChatGPT</option>
+          <option value="codex_web">ChatGPT / Codex Web</option>
           <option value="antigravity">Antigravity</option>
           <option value="other">Other</option>
         </select>
@@ -1380,6 +1379,7 @@
     const models = new Set();
     let currentModel = null;
     let harnessVersion = null;
+    let detectedHarness = 'codex_cli';
     let thinkingSkipped = 0;
 
     function pushUniqueMessage(role, text, timestamp, model) {
@@ -1403,6 +1403,10 @@
       if (o.type === 'session_meta') {
         if (p.cli_version) harnessVersion = String(p.cli_version);
         if (p.model) { currentModel = p.model; models.add(p.model); }
+        const orig = [p.originator, p.source, p.client_name, p.surface].filter(Boolean).join(' ').toLowerCase();
+        if (orig && (orig.includes('desktop') || orig.includes('app') || orig.includes('chatgpt') || orig.includes('gui') || orig.includes('electron') || orig.includes('vscode'))) {
+          detectedHarness = 'codex_app';
+        }
         continue;
       }
       if (o.type === 'turn_context') {
@@ -1475,12 +1479,100 @@
     return [{
       title: fileName,
       updated_at: messages.length ? messages[messages.length - 1].timestamp : null,
-      harness: 'codex_cli',
+      harness: detectedHarness,
       harness_version: harnessVersion,
       models_used: [...models],
       thinking_skipped: thinkingSkipped,
       messages
     }];
+  }
+
+  // 4. Saved Web Page HTML (ChatGPT Web / Claude.ai Web via Cmd+S / Ctrl+S)
+  function extractCleanNodeText(node) {
+    const clone = node.cloneNode(true);
+    clone.querySelectorAll('script, style, svg, button, nav, [aria-hidden="true"], [data-testid*="thinking"], [data-testid*="thought"], [class*="thinking"]').forEach(el => el.remove());
+    // Convert block breaks to newlines for readable text
+    clone.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    clone.querySelectorAll('p, div, li, pre, h1, h2, h3, h4, h5, h6, tr').forEach(el => {
+      el.append('\n');
+    });
+    return (clone.textContent || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  function parseSavedHtml(rawHtml, fileName) {
+    const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+    const title = (doc.title || '').replace(/\s*[-|]\s*(ChatGPT|Claude).*$/i, '').trim() || fileName;
+    const messages = [];
+    const models = new Set();
+
+    // A) ChatGPT / Codex Web: [data-message-author-role="user"|"assistant"]
+    const chatgptNodes = Array.from(doc.querySelectorAll('[data-message-author-role]'));
+    if (chatgptNodes.length > 0) {
+      for (const el of chatgptNodes) {
+        const role = el.getAttribute('data-message-author-role');
+        if (role !== 'user' && role !== 'assistant') continue;
+        const model = el.getAttribute('data-message-model-slug') || null;
+        if (model && role === 'assistant') models.add(model);
+        const text = extractCleanNodeText(el);
+        if (!text) continue;
+        messages.push({
+          index: messages.length,
+          timestamp: null,
+          role,
+          model: role === 'assistant' ? model : null,
+          text,
+          tools_used: []
+        });
+      }
+      if (messages.length > 0) {
+        return [{
+          title: title || makeFriendlyTitle(messages, fileName),
+          updated_at: null,
+          harness: 'codex_web',
+          harness_version: null,
+          models_used: [...models],
+          thinking_skipped: 0,
+          messages
+        }];
+      }
+    }
+
+    // B) Claude.ai Web: user messages + assistant message containers in DOM order
+    const claudeNodes = Array.from(doc.querySelectorAll('[data-testid="user-message"], .font-user-message, .font-claude-message, .font-claude-response, [data-testid="assistant-message"]'));
+    if (claudeNodes.length > 0) {
+      // Filter out nested matches (keep outermost matching containers)
+      const topNodes = claudeNodes.filter(el => !claudeNodes.some(other => other !== el && other.contains(el)));
+      for (const el of topNodes) {
+        const isUser = el.matches('[data-testid="user-message"], .font-user-message');
+        const role = isUser ? 'user' : 'assistant';
+        const text = extractCleanNodeText(el);
+        if (!text) continue;
+        messages.push({
+          index: messages.length,
+          timestamp: null,
+          role,
+          model: null,
+          text,
+          tools_used: []
+        });
+      }
+      if (messages.length > 0) {
+        return [{
+          title: title || makeFriendlyTitle(messages, fileName),
+          updated_at: null,
+          harness: 'claude_web',
+          harness_version: null,
+          models_used: [...models],
+          thinking_skipped: 0,
+          messages
+        }];
+      }
+    }
+
+    throw new Error('Could not find ChatGPT or Claude messages inside this saved HTML file. Make sure you saved the open chat page (Cmd+S / Ctrl+S) using "Webpage, Complete" or "Webpage, HTML Only".');
   }
 
   // ---------------- FILE HANDLING ----------------
@@ -1530,7 +1622,10 @@
       }
 
       const trimmed = textContent.trim();
-      if (trimmed.startsWith('[')) {
+      const lowerHead = trimmed.slice(0, 200).toLowerCase();
+      if (lower.endsWith('.html') || lower.endsWith('.htm') || lowerHead.startsWith('<!doctype html') || lowerHead.startsWith('<html')) {
+        parsedConversations = parseSavedHtml(textContent, sourceName);
+      } else if (trimmed.startsWith('[')) {
         const arr = JSON.parse(trimmed);
         if (!Array.isArray(arr) || arr.length === 0) {
           throw new Error('This JSON file contains no conversations.');
@@ -1922,7 +2017,7 @@
       const base = lower.slice(lower.lastIndexOf('/') + 1);
       if (!(base.endsWith('.jsonl') || base.endsWith('.jsonl.zst'))) return false;
       if (base === 'history.jsonl') return false;
-      if (lower.includes('/subagents/')) return false;
+      if (lower.includes('/subagents/') || lower.includes('/chunks/')) return false;
       if (base === 'transcript.jsonl') {
         const dir = rel.slice(0, rel.lastIndexOf('/'));
         if (dirsWithFull.has(dir)) return false;
@@ -1992,7 +2087,7 @@
     }
   }
 
-  const SKIP_DIRS = new Set(['steps', 'scratch', 'browser_sandbox', 'subagents', 'tool-results', 'node_modules', '.git', 'memory', 'media']);
+  const SKIP_DIRS = new Set(['chunks', 'steps', 'scratch', 'browser_sandbox', 'subagents', 'tool-results', 'node_modules', '.git', 'memory', 'media']);
   function isRelevantTranscriptName(name) {
     const lower = (name || '').toLowerCase();
     return lower.endsWith('.jsonl') || lower.endsWith('.jsonl.zst') || lower === 'conversations.json';
