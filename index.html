@@ -685,7 +685,7 @@
         <span class="mode-icon">&#128187;</span>
         <span>
           <span class="mode-title">In a desktop app / terminal</span>
-          <span class="mode-sub">Claude Science, Claude Code, Codex App, or Antigravity</span>
+          <span class="mode-sub">Claude Science, Claude Code, Codex App, Antigravity, or VS Code</span>
         </span>
       </button>
     </div>
@@ -711,6 +711,7 @@
         <button class="tab-btn active" data-tab="claude">Claude / Claude Science</button>
         <button class="tab-btn" data-tab="codex">Codex / ChatGPT App</button>
         <button class="tab-btn" data-tab="antigravity">Antigravity</button>
+        <button class="tab-btn" data-tab="vscode">VS Code (Copilot)</button>
       </div>
 
       <div class="tab-panel active" id="tab-claude">
@@ -752,6 +753,17 @@
             <code>%USERPROFILE%\.gemini\antigravity</code>
             <button class="btn-copy" data-copy="%USERPROFILE%\.gemini\antigravity">Copy (Win)</button>
           </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-vscode">
+        <div class="guide-box">
+          <ol>
+            <li>In VS Code, open the Command Palette (<b>Cmd + Shift + P</b> on Mac / <b>Ctrl + Shift + P</b> on Win).</li>
+            <li>Type <b>Chat: Export Chat...</b> and save the <code>chat.json</code> file.</li>
+            <li>Drag that saved <code>chat.json</code> file into <b>Step 2</b> below.</li>
+          </ol>
+          <p style="margin:8px 0 0;font-size:0.8rem;"><i>Using Claude Code or Codex inside VS Code?</i> Select the <b>Claude</b> or <b>Codex</b> tab above instead.</p>
         </div>
       </div>
     </div>
@@ -799,6 +811,7 @@
           <option value="codex_cli">Codex CLI (Local)</option>
           <option value="codex_web">ChatGPT / Codex Web</option>
           <option value="antigravity">Antigravity</option>
+          <option value="vscode_copilot">VS Code (GitHub Copilot Chat)</option>
           <option value="other">Other</option>
         </select>
       </div>
@@ -1048,6 +1061,13 @@
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       btn.classList.add('active');
       $('tab-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'vscode') {
+        dropTitle.innerHTML = 'Drag &amp; drop your exported <code>chat.json</code> file here';
+        dropSub.innerHTML = 'Created via <b>Chat: Export Chat...</b> in VS Code';
+      } else {
+        dropTitle.innerHTML = 'Drag &amp; drop your <span class="folder-pill">&#128193; projects</span>, <span class="folder-pill">&#128193; sessions</span>, or <span class="folder-pill">&#128193; brain</span> folder here';
+        dropSub.innerHTML = 'We scan all subfolders automatically — no need to hunt for individual files';
+      }
     });
   });
 
@@ -1326,7 +1346,138 @@
     const isClaudeCode = objs.some(o => (o.type === 'user' || o.type === 'assistant') && o.message);
     if (isClaudeCode) return parseClaudeCodeJsonl(objs, fileName);
 
-    throw new Error('Unrecognized JSONL format. Supported: Antigravity, Claude Code / Science, and Codex CLI transcripts.');
+    // Detect VS Code Copilot Chat raw mutation log (.jsonl with kind: 0/1/2)
+    const isVSCodeJsonl = objs.some(o => o && o.kind === 0 && o.v && Array.isArray(o.v.requests));
+    if (isVSCodeJsonl) return parseVSCodeDeltaJsonl(objs, fileName);
+
+    throw new Error('Unrecognized JSONL format. Supported: Antigravity, Claude Code / Science, Codex CLI/App, and VS Code Copilot transcripts.');
+  }
+
+  function parseVSCodeDeltaJsonl(objs, fileName) {
+    let state = null;
+    for (const o of objs) {
+      if (!o || typeof o.kind !== 'number') continue;
+      if (o.kind === 0 && o.v) {
+        state = JSON.parse(JSON.stringify(o.v));
+      } else if (state && o.kind === 1 && Array.isArray(o.k) && o.k.length > 0) {
+        let cur = state;
+        for (let i = 0; i < o.k.length - 1; i++) {
+          if (cur[o.k[i]] == null) cur[o.k[i]] = {};
+          cur = cur[o.k[i]];
+        }
+        cur[o.k[o.k.length - 1]] = o.v;
+      } else if (state && o.kind === 2 && Array.isArray(o.k) && o.k.length > 0) {
+        let cur = state;
+        for (let i = 0; i < o.k.length - 1; i++) {
+          if (cur[o.k[i]] == null) cur[o.k[i]] = {};
+          cur = cur[o.k[i]];
+        }
+        const key = o.k[o.k.length - 1];
+        if (!Array.isArray(cur[key])) cur[key] = [];
+        const items = Array.isArray(o.v) ? o.v : [o.v];
+        if (typeof o.i === 'number') {
+          cur[key].splice(o.i, cur[key].length - o.i, ...items);
+        } else {
+          cur[key].push(...items);
+        }
+      }
+    }
+    if (!state || !Array.isArray(state.requests)) {
+      throw new Error('Could not reconstruct VS Code chat session from this JSONL file.');
+    }
+    return parseVSCodeChatJson(state, fileName);
+  }
+
+  function parseVSCodeChatJson(obj, fileName) {
+    if (!obj || !Array.isArray(obj.requests)) {
+      throw new Error('Not a valid VS Code exported chat JSON file.');
+    }
+    const messages = [];
+    const models = new Set();
+    let thinkingSkipped = 0;
+    const defaultModel = obj.inputState?.selectedModel?.identifier || obj.selectedModel?.identifier || null;
+    if (defaultModel) models.add(defaultModel);
+
+    for (const req of obj.requests) {
+      if (!req) continue;
+      const ts = toIso(req.timestamp || obj.creationDate);
+      const userText = (typeof req.message?.text === 'string' ? req.message.text : (typeof req.message === 'string' ? req.message : '')).trim();
+      if (userText) {
+        messages.push({
+          index: messages.length,
+          timestamp: ts,
+          role: 'user',
+          model: null,
+          text: userText,
+          tools_used: []
+        });
+      }
+
+      const model = req.modelId || req.result?.metadata?.modelId || defaultModel || null;
+      if (model) models.add(model);
+
+      const respParts = [];
+      const tools = [];
+      if (Array.isArray(req.response)) {
+        for (const part of req.response) {
+          if (!part) continue;
+          if (typeof part === 'string') {
+            respParts.push(part);
+            continue;
+          }
+          const kind = part.kind || '';
+          if (kind === 'thinking' || kind === 'reasoning') {
+            thinkingSkipped++;
+            continue;
+          }
+          if (kind === 'toolInvocationSerialized' || kind === 'prepareToolInvocation') {
+            const tname = part.toolId || part.toolName || part.name;
+            if (tname) tools.push(tname);
+            continue;
+          }
+          if (typeof part.value === 'string' && (!kind || kind === 'markdownContent' || kind === 'markdownVuln')) {
+            respParts.push(part.value);
+          } else if (part.value && typeof part.value.value === 'string') {
+            respParts.push(part.value.value);
+          }
+        }
+      } else if (typeof req.response === 'string') {
+        respParts.push(req.response);
+      }
+
+      const rounds = req.result?.metadata?.toolCallRounds;
+      if (Array.isArray(rounds)) {
+        for (const round of rounds) {
+          if (Array.isArray(round?.toolCalls)) {
+            for (const tc of round.toolCalls) {
+              if (tc?.name) tools.push(tc.name);
+            }
+          }
+        }
+      }
+
+      const asstText = respParts.join('').trim();
+      if (asstText || tools.length > 0) {
+        messages.push({
+          index: messages.length,
+          timestamp: ts,
+          role: 'assistant',
+          model,
+          text: asstText,
+          tools_used: [...new Set(tools)]
+        });
+      }
+    }
+
+    return [{
+      title: obj.customTitle || obj.title || makeFriendlyTitle(messages, fileName),
+      updated_at: messages.length ? messages[messages.length - 1].timestamp : toIso(obj.lastMessageDate || obj.creationDate),
+      harness: 'vscode_copilot',
+      harness_version: null,
+      models_used: [...models],
+      thinking_skipped: thinkingSkipped,
+      messages
+    }];
   }
 
   function cleanAntigravityUserText(raw) {
@@ -1750,15 +1901,14 @@
           throw new Error('Unrecognized conversations.json format.');
         }
       } else if (trimmed.startsWith('{') && !lower.endsWith('.jsonl')) {
-        // Single JSON object or already-exported JSON? Try JSONL fallback if multi-line
-        const newlineIdx = trimmed.indexOf('\n');
-        if (newlineIdx !== -1) {
-          try {
-            JSON.parse(trimmed);
-            throw new Error('Expected a .jsonl transcript or conversations.json array.');
-          } catch {
-            parsedConversations = parseJsonl(trimmed, sourceName);
-          }
+        let singleObj = null;
+        try { singleObj = JSON.parse(trimmed); } catch { /* not single JSON object */ }
+        if (singleObj && Array.isArray(singleObj.requests)) {
+          parsedConversations = parseVSCodeChatJson(singleObj, sourceName);
+        } else if (singleObj && singleObj.mapping) {
+          parsedConversations = parseOpenAIExport([singleObj]);
+        } else if (singleObj && Array.isArray(singleObj.chat_messages)) {
+          parsedConversations = parseClaudeWebExport([singleObj]);
         } else {
           parsedConversations = parseJsonl(trimmed, sourceName);
         }
