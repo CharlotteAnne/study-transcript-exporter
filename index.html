@@ -982,7 +982,7 @@
     </div>
 
     <div class="actions">
-      <button class="btn-primary" id="downloadBtn">1. Download Complete Report JSON</button>
+      <button class="btn-primary" id="downloadBtn">1. Download Complete Report (.txt)</button>
       <a class="btn-msform" id="msFormLink" href="https://forms.cloud.microsoft/e/wTLbJ4J1QD" target="_blank" rel="noopener noreferrer">2. Open Microsoft Form to Upload &rarr;</a>
       <button class="btn-secondary" id="resetBtn">Start Over</button>
     </div>
@@ -2218,8 +2218,8 @@
     };
 
     const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 15);
-    const filename = `incident_report_${harness}_${stamp}.json`;
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const filename = `incident_report_${harness}_${stamp}.txt`;
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
