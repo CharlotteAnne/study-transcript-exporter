@@ -744,7 +744,8 @@
       </div>
     </div>
     <div class="flag-note-row hidden" id="flagNoteRow">
-      <input type="text" id="flagNoteInput" placeholder="Optional: briefly describe what went wrong at this message..." />
+      <label for="flagNoteInput" style="display:block;font-size:0.84rem;font-weight:700;color:#991b1b;margin-bottom:5px;">Briefly describe what went wrong at this AI response <span style="color:var(--red);">*</span> (required)</label>
+      <input type="text" id="flagNoteInput" placeholder="Required: briefly describe what went wrong at this AI response..." />
     </div>
 
     <div class="preview-box" id="previewBox"></div>
@@ -1540,31 +1541,43 @@
 
   chatSearch.addEventListener('input', () => renderChatPicker(parsedConversations));
 
+  function updateDownloadState() {
+    if (markedNoError) {
+      downloadBtn.disabled = false;
+    } else if (firstErrorIndex !== null) {
+      const hasNote = flagNoteInput.value.trim().length > 0;
+      downloadBtn.disabled = !hasNote;
+      flagNoteInput.style.borderColor = hasNote ? 'var(--green)' : 'var(--red)';
+    } else {
+      downloadBtn.disabled = true;
+    }
+  }
+
+  flagNoteInput.addEventListener('input', updateDownloadState);
+
   function renderPreview() {
     if (!activeConversation) return;
     if (firstErrorIndex !== null) {
       const flaggedMsg = activeConversation.messages[firstErrorIndex];
       flagBar.classList.add('is-done');
-      flagBarText.innerHTML = `&#10003; Flagged <strong>message #${firstErrorIndex + 1} (${flaggedMsg ? flaggedMsg.role.toUpperCase() : ''})</strong> as the first message that went wrong.`;
+      flagBarText.innerHTML = `&#10003; Flagged <strong>AI response #${firstErrorIndex + 1}</strong> as the first message that went wrong.`;
       noErrorBtn.classList.add('hidden');
       clearFlagBtn.classList.remove('hidden');
       flagNoteRow.classList.remove('hidden');
-      downloadBtn.disabled = false;
     } else if (markedNoError) {
       flagBar.classList.add('is-done');
       flagBarText.innerHTML = '&#10003; Marked as: <strong>Nothing went wrong in this chat</strong>.';
       noErrorBtn.classList.add('hidden');
       clearFlagBtn.classList.remove('hidden');
       flagNoteRow.classList.add('hidden');
-      downloadBtn.disabled = false;
     } else {
       flagBar.classList.remove('is-done');
       flagBarText.innerHTML = '<strong>&#9888; REQUIRED:</strong> Click the <strong>first AI response where something went wrong</strong> below to flag it for the study.';
       noErrorBtn.classList.remove('hidden');
       clearFlagBtn.classList.add('hidden');
       flagNoteRow.classList.add('hidden');
-      downloadBtn.disabled = true;
     }
+    updateDownloadState();
 
     previewBox.innerHTML = '';
     activeConversation.messages.forEach((m, idx) => {
