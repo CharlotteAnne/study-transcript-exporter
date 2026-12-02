@@ -772,11 +772,6 @@
     </div>
 
     <div class="q-block">
-      <label class="q-label" for="qFailure">What failure or undesirable behaviour did you experience in this session?</label>
-      <textarea id="qFailure" placeholder="Describe what went wrong..."></textarea>
-    </div>
-
-    <div class="q-block">
       <label class="q-label" for="qWhatAiDid">What did the AI do at the flagged message?</label>
       <textarea id="qWhatAiDid" placeholder="Describe what the AI did there..."></textarea>
     </div>
@@ -1647,7 +1642,6 @@
     document.querySelectorAll('input[name="pAssumed"], input[name="pConcluded"], input[name="pWorked"], input[name="pNotWanted"]').forEach(c => c.checked = false);
     $('qPurposeOther').value = '';
     $('qPurposeOtherWrap').classList.add('hidden');
-    $('qFailure').value = '';
     $('qWhatAiDid').value = '';
     $('qShouldHaveDone').value = '';
     $('qMissingInfo').value = '';
@@ -1733,7 +1727,6 @@
       incident_report: {
         session_purpose: purpose,
         session_purpose_other: purpose === 'Something else' ? ($('qPurposeOther').value.trim() || null) : null,
-        failure_description: $('qFailure').value.trim() || null,
         what_ai_did: $('qWhatAiDid').value.trim() || null,
         what_it_should_have_done: $('qShouldHaveDone').value.trim() || null,
         had_needed_information: hadInfo,
