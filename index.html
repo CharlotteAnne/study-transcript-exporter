@@ -93,6 +93,56 @@
     font-weight: 700;
     flex-shrink: 0;
   }
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .mode-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    text-align: left;
+    padding: 15px 16px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .mode-card:hover {
+    border-color: #93c5fd;
+    background: #fafcff;
+  }
+  .mode-card.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .mode-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .mode-title {
+    display: block;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .mode-sub {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .mode-panel {
+    display: none;
+    padding-top: 4px;
+  }
+  .mode-panel.active { display: block; }
   /* Tabs */
   .tabs {
     display: flex;
@@ -622,17 +672,49 @@
 
   <!-- STEP 1: GUIDE -->
   <section class="card">
-    <h2><span class="step-badge">1</span> Open your chat folder (or Export Data)</h2>
-    <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="claude">Claude / Claude Science</button>
-      <button class="tab-btn" data-tab="codex">Codex / ChatGPT</button>
-      <button class="tab-btn" data-tab="antigravity">Antigravity</button>
+    <h2><span class="step-badge">1</span> Where was this chat?</h2>
+    <div class="mode-grid">
+      <button type="button" class="mode-card" data-mode="web">
+        <span class="mode-icon">&#127760;</span>
+        <span>
+          <span class="mode-title">In my web browser</span>
+          <span class="mode-sub">ChatGPT Web or Claude.ai Web</span>
+        </span>
+      </button>
+      <button type="button" class="mode-card" data-mode="desktop">
+        <span class="mode-icon">&#128187;</span>
+        <span>
+          <span class="mode-title">In a desktop app / terminal</span>
+          <span class="mode-sub">Claude Science, Claude Code, Codex App, or Antigravity</span>
+        </span>
+      </button>
     </div>
 
-    <div class="tab-panel active" id="tab-claude">
-      <div class="guide-grid">
+    <!-- WEB BROWSER FLOW -->
+    <div class="mode-panel" id="mode-web">
+      <div class="guide-box">
+        <h3>Export any ChatGPT or Claude.ai web chat in 1 click</h3>
+        <ol>
+          <li><b>One-time setup:</b> Show your Bookmarks Bar (<b>Cmd + Shift + B</b> on Mac / <b>Ctrl + Shift + B</b> on Win) and drag this button onto it:<br/>
+            <a class="bookmarklet-btn js-bookmarklet" href="#">&#128206; Export Chat JSON</a>
+          </li>
+          <li>Open your ChatGPT or Claude.ai chat and click <b>Export Chat JSON</b> in your bookmarks bar.</li>
+          <li>Drag the downloaded <code>.json</code> file into <b>Step 2</b> below.</li>
+        </ol>
+        <p style="margin:10px 0 0;font-size:0.8rem;"><i>Alternative:</i> You can also drag an <b>Export Data <code>.zip</code></b> (Settings &rarr; Data Controls / Privacy &rarr; Export Data) into Step 2.</p>
+      </div>
+    </div>
+
+    <!-- DESKTOP APP FLOW -->
+    <div class="mode-panel" id="mode-desktop">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="claude">Claude / Claude Science</button>
+        <button class="tab-btn" data-tab="codex">Codex / ChatGPT App</button>
+        <button class="tab-btn" data-tab="antigravity">Antigravity</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-claude">
         <div class="guide-box">
-          <h3>Local (Claude Code / Claude Science)</h3>
           <p>Open Finder (<b>Cmd + Shift + G</b>) or File Explorer, paste the path below, then drag the <span class="folder-pill">&#128193; projects</span> folder into Step 2.</p>
           <div class="path-row">
             <code>~/.claude</code>
@@ -643,23 +725,10 @@
             <button class="btn-copy" data-copy="%USERPROFILE%\.claude">Copy (Win)</button>
           </div>
         </div>
-        <div class="guide-box">
-          <h3>Cloud (Claude.ai / Web)</h3>
-          <ol>
-            <li><b>One-time setup:</b> Drag this button onto your browser's <b>Bookmarks Bar</b>:<br/>
-              <a class="bookmarklet-btn js-bookmarklet" href="#">&#128206; Export Chat JSON</a>
-            </li>
-            <li>Open your Claude chat, click <b>Export Chat JSON</b> in your bookmarks bar, then drag the downloaded <code>.json</code> file into Step 2.</li>
-            <li><i>Fallback:</i> <b>Settings &rarr; Privacy &rarr; Export Data</b> &rarr; drag the emailed <code>.zip</code> below.</li>
-          </ol>
-        </div>
       </div>
-    </div>
 
-    <div class="tab-panel" id="tab-codex">
-      <div class="guide-grid">
+      <div class="tab-panel" id="tab-codex">
         <div class="guide-box">
-          <h3>Local (Codex / ChatGPT App or CLI)</h3>
           <p>Open Finder (<b>Cmd + Shift + G</b>) or File Explorer, paste the path below, then drag the <span class="folder-pill">&#128193; sessions</span> folder into Step 2.</p>
           <div class="path-row">
             <code>~/.codex</code>
@@ -670,23 +739,10 @@
             <button class="btn-copy" data-copy="%USERPROFILE%\.codex">Copy (Win)</button>
           </div>
         </div>
-        <div class="guide-box">
-          <h3>Cloud (ChatGPT / Codex Web)</h3>
-          <ol>
-            <li><b>One-time setup:</b> Drag this button onto your browser's <b>Bookmarks Bar</b>:<br/>
-              <a class="bookmarklet-btn js-bookmarklet" href="#">&#128206; Export Chat JSON</a>
-            </li>
-            <li>Open your ChatGPT chat, click <b>Export Chat JSON</b> in your bookmarks bar, then drag the downloaded <code>.json</code> file into Step 2.</li>
-            <li><i>Fallback:</i> <b>Settings &rarr; Data Controls &rarr; Export Data</b> &rarr; drag the emailed <code>.zip</code> below.</li>
-          </ol>
-        </div>
       </div>
-    </div>
 
-    <div class="tab-panel" id="tab-antigravity">
-      <div class="guide-grid">
+      <div class="tab-panel" id="tab-antigravity">
         <div class="guide-box">
-          <h3>Antigravity</h3>
           <p>Open Finder (<b>Cmd + Shift + G</b>) or File Explorer, paste the path below, then drag the <span class="folder-pill">&#128193; brain</span> folder into Step 2.</p>
           <div class="path-row">
             <code>~/.gemini/antigravity</code>
@@ -703,16 +759,16 @@
 
   <!-- STEP 2: DROP FOLDER OR FILE -->
   <section class="card">
-    <h2><span class="step-badge">2</span> Drag &amp; drop your folder here</h2>
+    <h2><span class="step-badge">2</span> Drop your chat file or folder here</h2>
     <div class="dropzone" id="dropzone">
       <div class="drop-icon">&#128194;</div>
-      <strong>Drag &amp; drop your <span class="folder-pill">&#128193; projects</span>, <span class="folder-pill">&#128193; sessions</span>, or <span class="folder-pill">&#128193; brain</span> folder here</strong>
-      <span>Or drop a saved web chat <code>.html</code> (<b>Cmd+S</b>), Export Data <code>.zip</code>, <code>conversations.json</code>, or <code>.jsonl</code> / <code>.jsonl.zst</code></span>
+      <strong id="dropTitle">Drag &amp; drop your chat <code>.json</code> file or folder here</strong>
+      <span id="dropSub">Works with bookmarklet <code>.json</code>, desktop folders (<span class="folder-pill">&#128193; projects</span>, <span class="folder-pill">&#128193; sessions</span>, <span class="folder-pill">&#128193; brain</span>), or Export Data <code>.zip</code></span>
       <div class="dropzone-links">
         <span>Prefer to browse?</span>
-        <button type="button" class="link-btn" id="chooseFolderBtn">Choose Folder</button>
-        <span>&middot;</span>
         <button type="button" class="link-btn" id="chooseFileBtn">Choose File(s)</button>
+        <span>&middot;</span>
+        <button type="button" class="link-btn" id="chooseFolderBtn">Choose Folder</button>
       </div>
       <input type="file" id="fileInput" accept=".html,.htm,.zip,.json,.jsonl,.zst,.txt" multiple />
       <input type="file" id="folderInput" webkitdirectory directory multiple />
@@ -963,7 +1019,27 @@
     });
   });
 
-  // Tabs
+  // Mode selector (Web browser vs Desktop app)
+  const dropTitle = $('dropTitle');
+  const dropSub = $('dropSub');
+  document.querySelectorAll('.mode-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+      card.classList.add('active');
+      const mode = card.dataset.mode;
+      $('mode-' + mode).classList.add('active');
+      if (mode === 'web') {
+        dropTitle.innerHTML = 'Drag &amp; drop your downloaded <code>.json</code> chat file here';
+        dropSub.innerHTML = 'From the <b>Export Chat JSON</b> bookmarklet, or an Export Data <code>.zip</code>';
+      } else {
+        dropTitle.innerHTML = 'Drag &amp; drop your <span class="folder-pill">&#128193; projects</span>, <span class="folder-pill">&#128193; sessions</span>, or <span class="folder-pill">&#128193; brain</span> folder here';
+        dropSub.innerHTML = 'We scan all subfolders automatically — no need to hunt for individual files';
+      }
+    });
+  });
+
+  // Tabs (Desktop apps)
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
