@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Research Study — Chat Transcript Exporter (100% Offline)</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --card: #ffffff;
+    --border: #e2e6ee;
+    --text: #1a202c;
+    --muted: #5a6577;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 36px 20px 72px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-size: 1.5rem;
+    margin: 0;
+    letter-spacing: -0.025em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  .privacy-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--green-soft);
+    color: var(--green);
+    border: 1px solid #a7f3d0;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+  }
+  .card h2 {
+    margin: 0 0 14px;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  /* Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--muted);
+    padding: 6px 13px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { background: #f8fafc; color: var(--text); }
+  .tab-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .tab-panel { display: none; font-size: 0.9rem; }
+  .tab-panel.active { display: block; }
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .guide-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .guide-box h3 {
+    margin: 0 0 8px;
+    font-size: 0.86rem;
+    color: var(--text);
+  }
+  .guide-box p {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .guide-box ol {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.86rem;
+  }
+  .guide-box li { margin-bottom: 4px; }
+  .path-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 6px 5px 10px;
+  }
+  .path-row code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    color: #0f172a;
+  }
+  .btn-copy {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--text);
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .btn-copy:hover { background: #e2e8f0; }
+  .folder-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--amber-soft);
+    color: #92400e;
+    border: 1px solid #fcd34d;
+    border-radius: 6px;
+    padding: 1px 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    font-weight: 700;
+    vertical-align: baseline;
+  }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 40px 24px 32px;
+    text-align: center;
+    background: #fafcff;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .drop-icon {
+    font-size: 2rem;
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+  .dropzone strong {
+    display: block;
+    font-size: 1.05rem;
+    margin-bottom: 6px;
+  }
+  .dropzone span {
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+  .dropzone-links {
+    margin-top: 16px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 4px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .link-btn:hover { color: var(--accent-hover); }
+  input[type="file"] { display: none; }
+
+  /* Status alerts */
+  .alert {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    margin-top: 12px;
+    display: none;
+  }
+  .alert.show { display: block; }
+  .alert.error { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+  .alert.info { background: var(--accent-soft); color: var(--accent); border: 1px solid #bfdbfe; }
+  .alert.warn { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+
+  /* Chat picker */
+  .hidden { display: none !important; }
+  .search-input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.92rem;
+    margin-bottom: 10px;
+  }
+  .chat-list {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .chat-item {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    transition: background 0.1s;
+  }
+  .chat-item:last-child { border-bottom: none; }
+  .chat-item:hover { background: #f8fafc; }
+  .chat-item.selected { background: var(--accent-soft); }
+  .chat-title { font-weight: 600; font-size: 0.92rem; }
+  .chat-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #334155;
+    white-space: nowrap;
+  }
+
+  /* Metadata form */
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .field label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 0.9rem;
+    background: #fff;
+  }
+  .stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+  }
+  .stat b { font-size: 0.96rem; }
+
+  /* Preview */
+  .preview-box {
+    max-height: 360px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    background: #fafbfc;
+    margin-bottom: 16px;
+  }
+  .msg {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+  }
+  .msg.user { border-left: 4px solid var(--accent); }
+  .msg.assistant { border-left: 4px solid var(--green); }
+  .msg-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .msg-body {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.88rem;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 11px 20px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary {
+    background: #fff;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { background: #f1f5f9; }
+  .msforms-note {
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Study Chat Transcript Exporter</h1>
+      <p class="subtitle">Convert a Claude, Codex, or Antigravity chat into a clean JSON file for Microsoft Forms.</p>
+    </div>
+    <div class="privacy-pill">
+      <span>&#128274;</span> 100% Offline &mdash; Runs Locally in Your Browser
+    </div>
+  </header>
+
+  <!-- STEP 1: GUIDE -->
+  <section class="card">
+    <h2><span class="step-badge">1</span> Open your chat folder (or Export Data)</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="claude">Claude / Claude Science</button>
+      <button class="tab-btn" data-tab="codex">Codex / ChatGPT</button>
+      <button class="tab-btn" data-tab="antigravity">Antigravity</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-claude">
+      <div class="guide-grid">
+        <div class="guide-box">
+          <h3>Local (Claude Code / Claude Science)</h3>
+          <p>Open Finder (<b>Cmd + Shift + G</b>) or File Explorer, paste the path below, then drag the <span class="folder-pill">&#128193; projects</span> folder into Step 2.</p>
+          <div class="path-row">
+            <code>~/.claude</code>
+            <button class="btn-copy" data-copy="~/.claude">Copy (Mac)</button>
+          </div>
+          <div class="path-row">
+            <code>%USERPROFILE%\.claude</code>
+            <button class="btn-copy" data-copy="%USERPROFILE%\.claude">Copy (Win)</button>
+          </div>
+        </div>
+        <div class="guide-box">
+          <h3>Cloud (Claude.ai / Web)</h3>
+          <ol>
+            <li>Go to <b>Settings &rarr; Privacy &rarr; Export Data</b>.</li>
+            <li>Download the ZIP from your email and <b>drag it below</b>.</li>
+            <li>Pick only the single chat you want to share.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-codex">
+      <div class="guide-grid">
+        <div class="guide-box">
+          <h3>Local (Codex CLI)</h3>
+          <p>Open Finder (<b>Cmd + Shift + G</b>) or File Explorer, paste the path below, then drag the <span class="folder-pill">&#128193; sessions</span> folder into Step 2.</p>
+          <div class="path-row">
+            <code>~/.codex</code>
+            <button class="btn-copy" data-copy="~/.codex">Copy (Mac)</button>
+          </div>
+          <div class="path-row">
+            <code>%USERPROFILE%\.codex</code>
+            <button class="btn-copy" data-copy="%USERPROFILE%\.codex">Copy (Win)</button>
+          </div>
+        </div>
+        <div class="guide-box">
+          <h3>Cloud (Codex Web / ChatGPT)</h3>
+          <ol>
+            <li>Go to <b>Settings &rarr; Data Controls &rarr; Export Data</b>.</li>
+            <li>Download the ZIP from your email and <b>drag it below</b>.</li>
+            <li>Pick only the single chat you want to share.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-antigravity">
+      <div class="guide-grid">
+        <div class="guide-box">
+          <h3>Antigravity</h3>
+          <p>Open Finder (<b>Cmd + Shift + G</b>) or File Explorer, paste the path below, then drag the <span class="folder-pill">&#128193; brain</span> folder into Step 2.</p>
+          <div class="path-row">
+            <code>~/.gemini/antigravity</code>
+            <button class="btn-copy" data-copy="~/.gemini/antigravity">Copy (Mac)</button>
+          </div>
+          <div class="path-row">
+            <code>%USERPROFILE%\.gemini\antigravity</code>
+            <button class="btn-copy" data-copy="%USERPROFILE%\.gemini\antigravity">Copy (Win)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2: DROP FOLDER OR FILE -->
+  <section class="card">
+    <h2><span class="step-badge">2</span> Drag &amp; drop your folder here</h2>
+    <div class="dropzone" id="dropzone">
+      <div class="drop-icon">&#128194;</div>
+      <strong>Drag &amp; drop your <span class="folder-pill">&#128193; projects</span>, <span class="folder-pill">&#128193; sessions</span>, or <span class="folder-pill">&#128193; brain</span> folder here</strong>
+      <span>Or drop an Export Data <code>.zip</code>, <code>conversations.json</code>, or single <code>.jsonl</code> / <code>.jsonl.zst</code> file</span>
+      <div class="dropzone-links">
+        <span>Prefer to browse?</span>
+        <button type="button" class="link-btn" id="chooseFolderBtn">Choose Folder</button>
+        <span>&middot;</span>
+        <button type="button" class="link-btn" id="chooseFileBtn">Choose File(s)</button>
+      </div>
+      <input type="file" id="fileInput" accept=".zip,.json,.jsonl,.zst,.txt" multiple />
+      <input type="file" id="folderInput" webkitdirectory directory multiple />
+    </div>
+    <div class="alert" id="statusAlert"></div>
+  </section>
+
+  <!-- STEP 2B: CHAT PICKER (only for multi-chat exports) -->
+  <section class="card hidden" id="pickerCard">
+    <h2><span class="step-badge">2b</span> Pick the single chat you want to share</h2>
+    <p class="subtitle" style="margin-bottom:10px;">Only the chat you select will be exported. Your other chats stay private on your computer.</p>
+    <input type="text" class="search-input" id="chatSearch" placeholder="Search by chat title or keyword..." />
+    <div class="chat-list" id="chatList"></div>
+  </section>
+
+  <!-- STEP 3: REVIEW & DOWNLOAD -->
+  <section class="card hidden" id="reviewCard">
+    <h2><span class="step-badge">3</span> Review &amp; download for Microsoft Forms</h2>
+
+    <div class="meta-grid">
+      <div class="field">
+        <label for="metaHarness">Harness / App</label>
+        <select id="metaHarness">
+          <option value="claude_code">Claude Code</option>
+          <option value="claude_science">Claude Science</option>
+          <option value="claude_web">Claude.ai / Claude Desktop</option>
+          <option value="codex_cli">Codex CLI (Local)</option>
+          <option value="codex_web">Codex Web / ChatGPT</option>
+          <option value="antigravity">Antigravity</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="metaHarnessVer">Harness Version (if known)</label>
+        <input type="text" id="metaHarnessVer" placeholder="e.g. 1.0.24 or leave blank" />
+      </div>
+      <div class="field">
+        <label for="metaModels">Model Version(s)</label>
+        <input type="text" id="metaModels" placeholder="e.g. claude-sonnet-4-5, o3, gemini-..." />
+      </div>
+    </div>
+
+    <div class="stats-row" id="statsRow"></div>
+
+    <div class="preview-box" id="previewBox"></div>
+
+    <div class="actions">
+      <button class="btn-primary" id="downloadBtn">Download Clean JSON</button>
+      <button class="btn-secondary" id="resetBtn">Start Over</button>
+      <span class="msforms-note">Next: upload the downloaded <code>study_messages_*.json</code> file to the Microsoft Form.</span>
+    </div>
+  </section>
+</div>
+
+<script>/* fzstd v0.1.1 (MIT) - pure JS Zstandard decompressor, bundled offline */
+!function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(['fzstd',f]):(typeof self!='undefined'?self:this).fzstd=f()}(function(){var _e={};"use strict";var r=ArrayBuffer,t=Uint8Array,e=Uint16Array,n=Int16Array,a=Uint32Array,s=Int32Array,i=function(r,e,n){if(t.prototype.slice)return t.prototype.slice.call(r,e,n);(null==e||e<0)&&(e=0),(null==n||n>r.length)&&(n=r.length);var a=new t(n-e);return a.set(r.subarray(e,n)),a},o=function(r,e,n,a){if(t.prototype.fill)return t.prototype.fill.call(r,e,n,a);for((null==n||n<0)&&(n=0),(null==a||a>r.length)&&(a=r.length);n<a;++n)r[n]=e;return r},u=function(r,e,n,a){if(t.prototype.copyWithin)return t.prototype.copyWithin.call(r,e,n,a);for((null==n||n<0)&&(n=0),(null==a||a>r.length)&&(a=r.length);n<a;)r[e++]=r[n++]};_e.ZstdErrorCode={InvalidData:0,WindowSizeTooLarge:1,InvalidBlockType:2,FSEAccuracyTooHigh:3,DistanceTooFarBack:4,UnexpectedEOF:5};var h=["invalid zstd data","window size too large (>2046MB)","invalid block type","FSE accuracy too high","match distance too far back","unexpected EOF"],f=function(r,t,e){var n=Error(t||h[r]);if(n.code=r,Error.captureStackTrace&&Error.captureStackTrace(n,f),!e)throw n;return n},l=function(r,t,e){for(var n=0,a=0;n<e;++n)a|=r[t++]<<(n<<3);return a},v=function(r,t){return(r[t]|r[t+1]<<8|r[t+2]<<16|r[t+3]<<24)>>>0},c=function(r,e){var n=r[0]|r[1]<<8|r[2]<<16;if(3126568==n&&253==r[3]){var a=r[4],i=a>>5&1,o=a>>2&1,u=3&a,h=a>>6;8&a&&f(0);var c=6-i,b=3==u?4:u,y=l(r,c,b),p=h?1<<h:i,w=l(r,c+=b,p)+(1==h&&256),g=w;if(!i){var d=1<<10+(r[5]>>3);g=d+(d>>3)*(7&r[5])}g>2145386496&&f(1);var m=new t((1==e?w||g:e?0:g)+12);return m[0]=1,m[4]=4,m[8]=8,{b:c+p,y:0,l:0,d:y,w:e&&1!=e?e:m.subarray(12),e:g,o:new s(m.buffer,0,3),u:w,c:o,m:Math.min(131072,g)}}if(25481893==(n>>4|r[3]<<20))return v(r,4)+8;f(0)},b=function(r){for(var t=0;1<<t<=r;++t);return t-1},y=function(a,s,i){var o=4+(s<<3),u=5+(15&a[s]);u>i&&f(3);for(var h=1<<u,l=h,v=-1,c=-1,y=-1,p=h,w=new r(512+(h<<2)),g=new n(w,0,256),d=new e(w,0,256),m=new e(w,512,h),z=512+(h<<1),E=new t(w,z,h),k=new t(w,z+h);v<255&&l>0;){var A=b(l+1),T=o>>3,x=(1<<A+1)-1,F=(a[T]|a[T+1]<<8|a[T+2]<<16)>>(7&o)&x,S=(1<<A)-1,B=x-l-1,I=F&S;if(I<B?(o+=A,F=I):(o+=A+1,F>S&&(F-=B)),g[++v]=--F,-1==F?(l+=F,E[--p]=v):l-=F,!F)do{var U=o>>3;c=(a[U]|a[U+1]<<8)>>(7&o)&3,o+=2,v+=c}while(3==c)}(v>255||l)&&f(0);for(var D=0,M=(h>>1)+(h>>3)+3,W=h-1,O=0;O<=v;++O){var j=g[O];if(j<1)d[O]=-j;else for(y=0;y<j;++y){E[D]=O;do{D=D+M&W}while(D>=p)}}for(D&&f(0),y=0;y<h;++y){var C=d[E[y]]++,H=k[y]=u-b(C);m[y]=(C<<H)-h}return[o+7>>3,{b:u,s:E,n:k,t:m}]},p=function(r,n){var a=0,s=-1,i=new t(292),u=r[n],h=i.subarray(0,256),l=i.subarray(256,268),v=new e(i.buffer,268);if(u<128){var c=y(r,n+1,6),p=c[1],w=c[0]<<3,g=r[n+=u];g||f(0);for(var d=0,m=0,z=p.b,E=z,k=(++n<<3)-8+b(g);!((k-=z)<w);){var A=k>>3;if(h[++s]=p.s[d+=(r[A]|r[A+1]<<8)>>(7&k)&(1<<z)-1],(k-=E)<w)break;h[++s]=p.s[m+=(r[A=k>>3]|r[A+1]<<8)>>(7&k)&(1<<E)-1],z=p.n[d],d=p.t[d],E=p.n[m],m=p.t[m]}++s>255&&f(0)}else{for(s=u-127;a<s;a+=2){var T=r[++n];h[a]=T>>4,h[a+1]=15&T}++n}var x=0;for(a=0;a<s;++a)(I=h[a])>11&&f(0),x+=I&&1<<I-1;var F=b(x)+1,S=1<<F,B=S-x;for(B&B-1&&f(0),h[s++]=b(B)+1,a=0;a<s;++a){var I;++l[h[a]=(I=h[a])&&F+1-I]}var U=new t(S<<1),D=U.subarray(0,S),M=U.subarray(S);for(v[F]=0,a=F;a>0;--a){var W=v[a];o(M,a,W,v[a-1]=W+l[a]*(1<<F-a))}for(v[0]!=S&&f(0),a=0;a<s;++a){var O=h[a];if(O){var j=v[O];o(D,a,j,v[O]=j+(1<<F-O))}}return[n,{n:M,b:F,s:D}]},w=y(new t([81,16,99,140,49,198,24,99,12,33,196,24,99,102,102,134,70,146,4]),0,6)[1],g=y(new t([33,20,196,24,99,140,33,132,16,66,8,33,132,16,66,8,33,68,68,68,68,68,68,68,68,36,9]),0,6)[1],d=y(new t([32,132,16,66,102,70,68,68,68,68,36,73,2]),0,5)[1],m=function(r,t){for(var e=r.length,n=new s(e),a=0;a<e;++a)n[a]=t,t+=1<<r[a];return n},z=new t(new s([0,0,0,0,16843009,50528770,134678020,202050057,269422093]).buffer,0,36),E=m(z,0),k=new t(new s([0,0,0,0,0,0,0,0,16843009,50528770,117769220,185207048,252579084,16]).buffer,0,53),A=m(k,3),T=function(r,t,e){var n=r.length,a=t.length,s=r[n-1],i=(1<<e.b)-1,o=-e.b;s||f(0);for(var u=0,h=e.b,l=(n<<3)-8+b(s)-h,v=-1;l>o&&v<a;){var c=l>>3;t[++v]=e.s[u=(u<<h|(r[c]|r[c+1]<<8|r[c+2]<<16)>>(7&l))&i],l-=h=e.n[u]}l==o&&v+1==a||f(0)},x=function(r,t,e){var n=6,a=t.length+3>>2,s=a<<1,i=a+s;T(r.subarray(n,n+=r[0]|r[1]<<8),t.subarray(0,a),e),T(r.subarray(n,n+=r[2]|r[3]<<8),t.subarray(a,s),e),T(r.subarray(n,n+=r[4]|r[5]<<8),t.subarray(s,i),e),T(r.subarray(n),t.subarray(i),e)},F=function(r,n,a){var s,u=n.b,h=r[u],l=h>>1&3;n.l=1&h;var v=h>>3|r[u+1]<<5|r[u+2]<<13,c=(u+=3)+v;if(1==l){if(u>=r.length)return;return n.b=u+1,a?(o(a,r[u],n.y,n.y+=v),a):o(new t(v),r[u])}if(!(c>r.length)){if(0==l)return n.b=c,a?(a.set(r.subarray(u,c),n.y),n.y+=v,a):i(r,u,c);if(2==l){var m=r[u],F=3&m,S=m>>2&3,B=m>>4,I=0,U=0;F<2?1&S?B|=r[++u]<<4|(2&S&&r[++u]<<12):B=m>>3:(U=S,S<2?(B|=(63&r[++u])<<4,I=r[u]>>6|r[++u]<<2):2==S?(B|=r[++u]<<4|(3&r[++u])<<12,I=r[u]>>2|r[++u]<<6):(B|=r[++u]<<4|(63&r[++u])<<12,I=r[u]>>6|r[++u]<<2|r[++u]<<10)),++u;var D=a?a.subarray(n.y,n.y+n.m):new t(n.m),M=D.length-B;if(0==F)D.set(r.subarray(u,u+=B),M);else if(1==F)o(D,r[u++],M);else{var W=n.h;if(2==F){var O=p(r,u);I+=u-(u=O[0]),n.h=W=O[1]}else W||f(0);(U?x:T)(r.subarray(u,u+=I),D.subarray(M),W)}var j=r[u++];if(j){255==j?j=32512+(r[u++]|r[u++]<<8):j>127&&(j=j-128<<8|r[u++]);var C=r[u++];3&C&&f(0);for(var H=[g,d,w],L=2;L>-1;--L){var Z=C>>2+(L<<1)&3;if(1==Z){var q=new t([0,0,r[u++]]);H[L]={s:q.subarray(2,3),n:q.subarray(0,1),t:new e(q.buffer,0,1),b:0}}else 2==Z?(u=(s=y(r,u,9-(1&L)))[0],H[L]=s[1]):3==Z&&(n.t||f(0),H[L]=n.t[L])}var G=n.t=H,J=G[0],K=G[1],N=G[2],P=r[c-1];P||f(0);var Q=(c<<3)-8+b(P)-N.b,R=Q>>3,V=0,X=(r[R]|r[R+1]<<8)>>(7&Q)&(1<<N.b)-1,Y=(r[R=(Q-=K.b)>>3]|r[R+1]<<8)>>(7&Q)&(1<<K.b)-1,$=(r[R=(Q-=J.b)>>3]|r[R+1]<<8)>>(7&Q)&(1<<J.b)-1;for(++j;--j;){var _=N.s[X],rr=N.n[X],tr=J.s[$],er=J.n[$],nr=K.s[Y],ar=K.n[Y],sr=1<<nr,ir=sr+((r[R=(Q-=nr)>>3]|r[R+1]<<8|r[R+2]<<16|r[R+3]<<24)>>>(7&Q)&sr-1);R=(Q-=k[tr])>>3;var or=A[tr]+((r[R]|r[R+1]<<8|r[R+2]<<16)>>(7&Q)&(1<<k[tr])-1);R=(Q-=z[_])>>3;var ur=E[_]+((r[R]|r[R+1]<<8|r[R+2]<<16)>>(7&Q)&(1<<z[_])-1);if(R=(Q-=rr)>>3,X=N.t[X]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<rr)-1),R=(Q-=er)>>3,$=J.t[$]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<er)-1),R=(Q-=ar)>>3,Y=K.t[Y]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<ar)-1),ir>3)n.o[2]=n.o[1],n.o[1]=n.o[0],n.o[0]=ir-=3;else{var hr=ir-(0!=ur);hr?(ir=3==hr?n.o[0]-1:n.o[hr],hr>1&&(n.o[2]=n.o[1]),n.o[1]=n.o[0],n.o[0]=ir):ir=n.o[0]}for(L=0;L<ur;++L)D[V+L]=D[M+L];M+=ur;var fr=(V+=ur)-ir;if(fr<0){var lr=-fr,vr=n.e+fr;for(lr>or&&(lr=or),L=0;L<lr;++L)D[V+L]=n.w[vr+L];V+=lr,or-=lr,fr=0}for(L=0;L<or;++L)D[V+L]=D[fr+L];V+=or}if(V!=M)for(;M<D.length;)D[V++]=D[M++];else V=D.length;a?n.y+=V:D=i(D,0,V)}else if(a){if(n.y+=B,M)for(L=0;L<B;++L)D[L]=D[M+L]}else M&&(D=i(D,M));return n.b=c,D}f(2)}},S=function(r,e){if(1==r.length)return r[0];for(var n=new t(e),a=0,s=0;a<r.length;++a){var i=r[a];n.set(i,s),s+=i.length}return n};function B(r,t){for(var e=[],n=+!t,a=0,s=0;r.length;){var i=c(r,n||t);if("object"==typeof i){for(n?(t=null,i.w.length==i.u&&(e.push(t=i.w),s+=i.u)):(e.push(t),i.e=0);!i.l;){var o=F(r,i,t);o||f(5),t?i.e=i.y:(e.push(o),s+=o.length,u(i.w,0,o.length),i.w.set(o,i.w.length-o.length))}a=i.b+4*i.c}else a=i;r=r.subarray(a)}return S(e,s)}_e.decompress=B;var I=function(){function r(r){this.ondata=r,this.c=[],this.l=0,this.z=0}return r.prototype.push=function(r,e){if("number"==typeof this.s){var n=Math.min(r.length,this.s);r=r.subarray(n),this.s-=n}var a=r.length+this.l;if(!this.s){if(e){if(!a)return void this.ondata(new t(0),!0);a<5&&f(5)}else if(a<18)return this.c.push(r),void(this.l=a);if(this.l&&(this.c.push(r),r=S(this.c,a),this.c=[],this.l=0),"number"==typeof(this.s=c(r)))return this.push(r,e)}if("number"!=typeof this.s){if(a<(this.z||3))return e&&f(5),this.c.push(r),void(this.l=a);if(this.l&&(this.c.push(r),r=S(this.c,a),this.c=[],this.l=0),!this.z&&a<(this.z=2&r[this.s.b]?4:3+(r[this.s.b]>>3|r[this.s.b+1]<<5|r[this.s.b+2]<<13)))return e&&f(5),this.c.push(r),void(this.l=a);for(this.z=0;;){var s=F(r,this.s);if(!s){e&&f(5);var i=r.subarray(this.s.b);return this.s.b=0,this.c.push(i),void(this.l+=i.length)}if(this.ondata(s,!1),u(this.s.w,0,s.length),this.s.w.set(s,this.s.w.length-s.length),this.s.l){var o=r.subarray(this.s.b);return this.s=4*this.s.c,void this.push(o,e)}}}else e&&f(5)},r}();_e.Decompress=I;return _e})
+</script>
+<script>
+(() => {
+  // ---------------- UI HELPERS ----------------
+  const $ = (id) => document.getElementById(id);
+  const dropzone = $('dropzone');
+  const fileInput = $('fileInput');
+  const folderInput = $('folderInput');
+  const chooseFileBtn = $('chooseFileBtn');
+  const chooseFolderBtn = $('chooseFolderBtn');
+  const statusAlert = $('statusAlert');
+  const pickerCard = $('pickerCard');
+  const chatSearch = $('chatSearch');
+  const chatList = $('chatList');
+  const reviewCard = $('reviewCard');
+  const statsRow = $('statsRow');
+  const previewBox = $('previewBox');
+  const metaHarness = $('metaHarness');
+  const metaHarnessVer = $('metaHarnessVer');
+  const metaModels = $('metaModels');
+  const downloadBtn = $('downloadBtn');
+  const resetBtn = $('resetBtn');
+
+  let parsedConversations = []; // Array of normalized conversation objects
+  let activeConversation = null;
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      $('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Copy path buttons
+  document.querySelectorAll('.btn-copy').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy);
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = orig, 1400);
+      } catch {
+        window.prompt('Copy this path:', btn.dataset.copy);
+      }
+    });
+  });
+
+  function showAlert(msg, type = 'info') {
+    statusAlert.textContent = msg;
+    statusAlert.className = 'alert show ' + type;
+  }
+  function clearAlert() {
+    statusAlert.className = 'alert';
+    statusAlert.textContent = '';
+  }
+
+  // ---------------- PURE-JS OFFLINE ZIP EXTRACTOR ----------------
+  async function extractFileFromZip(arrayBuffer, targetPredicate) {
+    const bytes = new Uint8Array(arrayBuffer);
+    const view = new DataView(arrayBuffer);
+
+    // Locate End of Central Directory (EOCD) signature 0x06054b50
+    let eocdOffset = -1;
+    const minSearch = Math.max(0, bytes.length - 65557);
+    for (let i = bytes.length - 22; i >= minSearch; i--) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        eocdOffset = i;
+        break;
+      }
+    }
+    if (eocdOffset === -1) throw new Error('Not a valid ZIP archive.');
+
+    const totalEntries = view.getUint16(eocdOffset + 10, true);
+    const cdOffset = view.getUint32(eocdOffset + 16, true);
+    if (totalEntries === 0xFFFF || cdOffset === 0xFFFFFFFF) {
+      throw new Error('This ZIP uses ZIP64 (very large archive). Please double-click the ZIP to unzip it first, then drop conversations.json directly here.');
+    }
+
+    const decoder = new TextDecoder('utf-8');
+    let ptr = cdOffset;
+    for (let i = 0; i < totalEntries; i++) {
+      if (view.getUint32(ptr, true) !== 0x02014b50) break;
+      const method = view.getUint16(ptr + 10, true);
+      const compSize = view.getUint32(ptr + 20, true);
+      const fnLen = view.getUint16(ptr + 28, true);
+      const extraLen = view.getUint16(ptr + 30, true);
+      const commentLen = view.getUint16(ptr + 32, true);
+      const localOffset = view.getUint32(ptr + 42, true);
+      const name = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + fnLen));
+      ptr += 46 + fnLen + extraLen + commentLen;
+
+      if (!targetPredicate(name)) continue;
+
+      if (view.getUint32(localOffset, true) !== 0x04034b50) {
+        throw new Error('Corrupted ZIP local header.');
+      }
+      const lFnLen = view.getUint16(localOffset + 26, true);
+      const lExtraLen = view.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + lFnLen + lExtraLen;
+      const compData = bytes.subarray(dataStart, dataStart + compSize);
+
+      if (method === 0) {
+        return { name, text: decoder.decode(compData) };
+      } else if (method === 8) {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('Your browser does not support built-in ZIP decompression. Please unzip the file first and drop conversations.json here.');
+        }
+        const ds = new DecompressionStream('deflate-raw');
+        const stream = new Blob([compData]).stream().pipeThrough(ds);
+        const text = await new Response(stream).text();
+        return { name, text };
+      } else {
+        throw new Error(`Unsupported ZIP compression method (${method}). Please unzip the file first and drop conversations.json here.`);
+      }
+    }
+    return null;
+  }
+
+  // ---------------- NORMALIZERS ----------------
+  function toIso(ts) {
+    if (!ts) return null;
+    if (typeof ts === 'number') {
+      const ms = ts > 1e12 ? ts : ts * 1000;
+      return new Date(ms).toISOString();
+    }
+    const d = new Date(ts);
+    return isNaN(d.getTime()) ? String(ts) : d.toISOString();
+  }
+
+  // 1. OpenAI / ChatGPT / Codex Web conversations.json
+  function parseOpenAIExport(arr) {
+    const out = [];
+    for (const conv of arr) {
+      if (!conv || !conv.mapping) continue;
+      const mapping = conv.mapping;
+      // Walk backwards from current_node to root for active branch
+      let chain = [];
+      let cur = conv.current_node;
+      const seen = new Set();
+      while (cur && mapping[cur] && !seen.has(cur)) {
+        seen.add(cur);
+        chain.push(mapping[cur]);
+        cur = mapping[cur].parent;
+      }
+      chain.reverse();
+
+      const messages = [];
+      const models = new Set();
+      let thinkingSkipped = 0;
+      let pendingTools = [];
+
+      if (conv.default_model_slug) models.add(conv.default_model_slug);
+
+      for (const node of chain) {
+        const msg = node.message;
+        if (!msg) continue;
+        const role = msg.author?.role;
+        const meta = msg.metadata || {};
+        const model = meta.model_slug || meta.default_model_slug || null;
+        if (model) models.add(model);
+
+        const ctype = msg.content?.content_type || '';
+        if (ctype === 'thoughts' || ctype === 'reasoning_recap') {
+          thinkingSkipped++;
+          continue;
+        }
+        if (role === 'tool') {
+          const tname = msg.author?.name || 'tool';
+          if (messages.length > 0 && messages[messages.length - 1].role === 'assistant') {
+            if (!messages[messages.length - 1].tools_used.includes(tname)) {
+              messages[messages.length - 1].tools_used.push(tname);
+            }
+          } else {
+            pendingTools.push(tname);
+          }
+          continue;
+        }
+        if (role !== 'user' && role !== 'assistant') continue;
+        if (meta.is_visually_hidden_from_conversation) continue;
+
+        let text = '';
+        if (Array.isArray(msg.content?.parts)) {
+          text = msg.content.parts
+            .filter(p => typeof p === 'string')
+            .join('\n')
+            .trim();
+        } else if (typeof msg.content?.text === 'string') {
+          text = msg.content.text.trim();
+        }
+
+        const tools = [];
+        if (msg.recipient && msg.recipient !== 'all') tools.push(msg.recipient);
+        if (pendingTools.length && role === 'assistant') {
+          tools.push(...pendingTools);
+          pendingTools = [];
+        }
+        if (!text && tools.length === 0) continue;
+
+        messages.push({
+          index: messages.length,
+          timestamp: toIso(msg.create_time),
+          role,
+          model: role === 'assistant' ? model : null,
+          text,
+          tools_used: [...new Set(tools)]
+        });
+      }
+
+      if (messages.length > 0) {
+        out.push({
+          title: conv.title || '(Untitled Chat)',
+          updated_at: toIso(conv.update_time || conv.create_time),
+          harness: 'codex_web',
+          harness_version: null,
+          models_used: [...models],
+          thinking_skipped: thinkingSkipped,
+          messages
+        });
+      }
+    }
+    return out;
+  }
+
+  // 2. Claude.ai / Cloud Claude Science conversations.json
+  function parseClaudeWebExport(arr) {
+    const out = [];
+    for (const conv of arr) {
+      if (!conv || !Array.isArray(conv.chat_messages)) continue;
+      const messages = [];
+      const models = new Set();
+      let thinkingSkipped = 0;
+      if (conv.model) models.add(conv.model);
+
+      for (const m of conv.chat_messages) {
+        const role = m.sender === 'human' ? 'user' : (m.sender === 'assistant' ? 'assistant' : null);
+        if (!role) continue;
+        const model = m.model || conv.model || null;
+        if (model && role === 'assistant') models.add(model);
+
+        const textParts = [];
+        const tools = [];
+
+        if (Array.isArray(m.content) && m.content.length > 0) {
+          for (const block of m.content) {
+            if (!block) continue;
+            if (block.type === 'thinking' || block.type === 'redacted_thinking') {
+              thinkingSkipped++;
+              continue;
+            }
+            if (block.type === 'text' && typeof block.text === 'string') {
+              textParts.push(block.text);
+            } else if (block.type === 'tool_use' && block.name) {
+              tools.push(block.name);
+            }
+          }
+        } else if (typeof m.text === 'string') {
+          textParts.push(m.text);
+        }
+
+        const text = textParts.join('\n').trim();
+        if (!text && tools.length === 0) continue;
+
+        messages.push({
+          index: messages.length,
+          timestamp: toIso(m.created_at),
+          role,
+          model: role === 'assistant' ? model : null,
+          text,
+          tools_used: [...new Set(tools)]
+        });
+      }
+
+      if (messages.length > 0) {
+        out.push({
+          title: conv.name || '(Untitled Claude Chat)',
+          updated_at: toIso(conv.updated_at || conv.created_at),
+          harness: 'claude_web',
+          harness_version: null,
+          models_used: [...models],
+          thinking_skipped: thinkingSkipped,
+          messages
+        });
+      }
+    }
+    return out;
+  }
+
+  // 3. JSONL auto-detector (Antigravity, Claude Code / Science, Codex CLI)
+  function parseJsonl(rawText, fileName) {
+    const lines = rawText.split(/\r?\n/).filter(l => l.trim().length > 0);
+    const objs = [];
+    for (const line of lines) {
+      try { objs.push(JSON.parse(line)); } catch { /* skip partial trailing line */ }
+    }
+    if (objs.length === 0) throw new Error('No valid JSON objects found in this JSONL file.');
+
+    // Detect Antigravity transcript_full.jsonl / transcript.jsonl
+    const isAntigravity = objs.some(o => typeof o.step_index === 'number' && (o.type === 'USER_INPUT' || o.type === 'PLANNER_RESPONSE'));
+    if (isAntigravity) return parseAntigravityJsonl(objs, fileName);
+
+    // Detect Codex CLI rollout-*.jsonl
+    const isCodex = objs.some(o => o.type === 'session_meta' || o.type === 'response_item' || o.type === 'turn_context');
+    if (isCodex) return parseCodexJsonl(objs, fileName);
+
+    // Detect Claude Code / Local Claude Science .jsonl
+    const isClaudeCode = objs.some(o => (o.type === 'user' || o.type === 'assistant') && o.message);
+    if (isClaudeCode) return parseClaudeCodeJsonl(objs, fileName);
+
+    throw new Error('Unrecognized JSONL format. Supported: Antigravity, Claude Code / Science, and Codex CLI transcripts.');
+  }
+
+  function parseAntigravityJsonl(objs, fileName) {
+    const messages = [];
+    const models = new Set();
+    let thinkingSkipped = 0;
+
+    for (const o of objs) {
+      if (o.thinking) thinkingSkipped++;
+      if (o.model) models.add(o.model);
+
+      let role = null;
+      if (o.type === 'USER_INPUT' || o.source === 'USER_EXPLICIT') role = 'user';
+      else if (o.type === 'PLANNER_RESPONSE') role = 'assistant';
+      else continue;
+
+      const text = typeof o.content === 'string' ? o.content.trim() : '';
+      const tools = [];
+      if (Array.isArray(o.tool_calls)) {
+        for (const tc of o.tool_calls) {
+          const name = tc?.name || tc?.function?.name || tc?.tool_name;
+          if (name) tools.push(name);
+        }
+      }
+      if (!text && tools.length === 0) continue;
+
+      messages.push({
+        index: messages.length,
+        timestamp: toIso(o.created_at),
+        role,
+        model: role === 'assistant' ? (o.model || null) : null,
+        text,
+        tools_used: [...new Set(tools)]
+      });
+    }
+
+    return [{
+      title: fileName,
+      updated_at: messages.length ? messages[messages.length - 1].timestamp : null,
+      harness: 'antigravity',
+      harness_version: null,
+      models_used: [...models],
+      thinking_skipped: thinkingSkipped,
+      messages
+    }];
+  }
+
+  function parseClaudeCodeJsonl(objs, fileName) {
+    const messages = [];
+    const models = new Set();
+    let harnessVersion = null;
+    let thinkingSkipped = 0;
+
+    for (const o of objs) {
+      if (!harnessVersion && o.version) harnessVersion = String(o.version);
+      if (o.type !== 'user' && o.type !== 'assistant') continue;
+      if (o.isMeta) continue;
+
+      const msg = o.message || {};
+      const role = msg.role || o.type;
+      if (role !== 'user' && role !== 'assistant') continue;
+
+      const model = msg.model || null;
+      if (model && role === 'assistant') models.add(model);
+
+      const textParts = [];
+      const tools = [];
+
+      if (typeof msg.content === 'string') {
+        textParts.push(msg.content);
+      } else if (Array.isArray(msg.content)) {
+        for (const block of msg.content) {
+          if (!block) continue;
+          if (block.type === 'thinking' || block.type === 'redacted_thinking') {
+            thinkingSkipped++;
+            continue;
+          }
+          if (block.type === 'text' && typeof block.text === 'string') {
+            textParts.push(block.text);
+          } else if (block.type === 'tool_use' && block.name) {
+            tools.push(block.name);
+          }
+          // Intentionally skip tool_result blocks so tool outputs aren't treated as user prompts
+        }
+      }
+
+      const text = textParts.join('\n').trim();
+      if (!text && tools.length === 0) continue;
+
+      messages.push({
+        index: messages.length,
+        timestamp: toIso(o.timestamp),
+        role,
+        model: role === 'assistant' ? model : null,
+        text,
+        tools_used: [...new Set(tools)]
+      });
+    }
+
+    return [{
+      title: fileName,
+      updated_at: messages.length ? messages[messages.length - 1].timestamp : null,
+      harness: 'claude_code',
+      harness_version: harnessVersion,
+      models_used: [...models],
+      thinking_skipped: thinkingSkipped,
+      messages
+    }];
+  }
+
+  function parseCodexJsonl(objs, fileName) {
+    const messages = [];
+    const models = new Set();
+    let currentModel = null;
+    let harnessVersion = null;
+    let thinkingSkipped = 0;
+
+    for (const o of objs) {
+      const p = o.payload || {};
+      if (o.type === 'session_meta') {
+        if (p.cli_version) harnessVersion = String(p.cli_version);
+        if (p.model) { currentModel = p.model; models.add(p.model); }
+        continue;
+      }
+      if (o.type === 'turn_context') {
+        if (p.model) { currentModel = p.model; models.add(p.model); }
+        continue;
+      }
+      if (o.type === 'response_item') {
+        if (p.type === 'reasoning') {
+          thinkingSkipped++;
+          continue;
+        }
+        if (p.type === 'function_call' || p.type === 'custom_tool_call') {
+          const tname = p.name || 'tool';
+          if (messages.length && messages[messages.length - 1].role === 'assistant') {
+            if (!messages[messages.length - 1].tools_used.includes(tname)) {
+              messages[messages.length - 1].tools_used.push(tname);
+            }
+          } else {
+            messages.push({
+              index: messages.length,
+              timestamp: toIso(o.timestamp),
+              role: 'assistant',
+              model: currentModel,
+              text: '',
+              tools_used: [tname]
+            });
+          }
+          continue;
+        }
+        if (p.type === 'message') {
+          const role = p.role;
+          if (role !== 'user' && role !== 'assistant') continue;
+          const textParts = [];
+          if (typeof p.content === 'string') {
+            textParts.push(p.content);
+          } else if (Array.isArray(p.content)) {
+            for (const c of p.content) {
+              if (c && (c.type === 'input_text' || c.type === 'output_text' || c.type === 'text') && typeof c.text === 'string') {
+                textParts.push(c.text);
+              }
+            }
+          }
+          const text = textParts.join('\n').trim();
+          if (!text) continue;
+          messages.push({
+            index: messages.length,
+            timestamp: toIso(o.timestamp),
+            role,
+            model: role === 'assistant' ? currentModel : null,
+            text,
+            tools_used: []
+          });
+        }
+      }
+    }
+
+    return [{
+      title: fileName,
+      updated_at: messages.length ? messages[messages.length - 1].timestamp : null,
+      harness: 'codex_cli',
+      harness_version: harnessVersion,
+      models_used: [...models],
+      thinking_skipped: thinkingSkipped,
+      messages
+    }];
+  }
+
+  // ---------------- FILE HANDLING ----------------
+  async function handleFile(file) {
+    clearAlert();
+    pickerCard.classList.add('hidden');
+    reviewCard.classList.add('hidden');
+    parsedConversations = [];
+    activeConversation = null;
+
+    try {
+      showAlert(`Reading ${file.name} locally...`, 'info');
+      const lower = file.name.toLowerCase();
+      let textContent = '';
+      let sourceName = file.name;
+
+      if (lower.endsWith('.zip')) {
+        const buf = await file.arrayBuffer();
+        const found = await extractFileFromZip(buf, (name) =>
+          name.toLowerCase().endsWith('conversations.json')
+        );
+        if (!found) {
+          throw new Error('Could not find conversations.json inside this ZIP archive.');
+        }
+        textContent = found.text;
+        sourceName = found.name;
+      } else if (lower.endsWith('.zst')) {
+        const buf = await file.arrayBuffer();
+        const decompressed = fzstd.decompress(new Uint8Array(buf));
+        textContent = new TextDecoder('utf-8').decode(decompressed);
+        sourceName = file.name.replace(/\.zst$/i, '');
+      } else {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        // Auto-detect Zstandard magic bytes (28 B5 2F FD) even if extension was renamed
+        if (bytes.length >= 4 && bytes[0] === 0x28 && bytes[1] === 0xB5 && bytes[2] === 0x2F && bytes[3] === 0xFD) {
+          const decompressed = fzstd.decompress(bytes);
+          textContent = new TextDecoder('utf-8').decode(decompressed);
+          sourceName = file.name.replace(/\.zst$/i, '');
+        } else {
+          textContent = new TextDecoder('utf-8').decode(bytes);
+        }
+      }
+
+      const trimmed = textContent.trim();
+      if (trimmed.startsWith('[')) {
+        const arr = JSON.parse(trimmed);
+        if (!Array.isArray(arr) || arr.length === 0) {
+          throw new Error('This JSON file contains no conversations.');
+        }
+        if (arr.some(c => c && c.mapping)) {
+          parsedConversations = parseOpenAIExport(arr);
+        } else if (arr.some(c => c && Array.isArray(c.chat_messages))) {
+          parsedConversations = parseClaudeWebExport(arr);
+        } else {
+          throw new Error('Unrecognized conversations.json format.');
+        }
+      } else if (trimmed.startsWith('{') && !lower.endsWith('.jsonl')) {
+        // Single JSON object or already-exported JSON? Try JSONL fallback if multi-line
+        const newlineIdx = trimmed.indexOf('\n');
+        if (newlineIdx !== -1) {
+          try {
+            JSON.parse(trimmed);
+            throw new Error('Expected a .jsonl transcript or conversations.json array.');
+          } catch {
+            parsedConversations = parseJsonl(trimmed, sourceName);
+          }
+        } else {
+          parsedConversations = parseJsonl(trimmed, sourceName);
+        }
+      } else {
+        parsedConversations = parseJsonl(trimmed, sourceName);
+      }
+
+      if (parsedConversations.length === 0) {
+        throw new Error('No visible user/assistant messages were found in this file.');
+      }
+
+      // Sort newest first
+      parsedConversations.sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+
+      clearAlert();
+      if (parsedConversations.length === 1) {
+        selectConversation(parsedConversations[0]);
+      } else {
+        renderChatPicker(parsedConversations);
+        pickerCard.classList.remove('hidden');
+      }
+    } catch (err) {
+      showAlert(err.message || String(err), 'error');
+    }
+  }
+
+  function renderChatPicker(list) {
+    chatList.innerHTML = '';
+    const q = chatSearch.value.trim().toLowerCase();
+    const filtered = list.filter(c => {
+      if (!q) return true;
+      if ((c.title || '').toLowerCase().includes(q)) return true;
+      return c.messages.some(m => m.text.toLowerCase().includes(q));
+    });
+
+    if (filtered.length === 0) {
+      chatList.innerHTML = '<div style="padding:14px;color:#64748b;font-size:0.88rem;">No matching chats found.</div>';
+      return;
+    }
+
+    for (const conv of filtered) {
+      const el = document.createElement('div');
+      el.className = 'chat-item' + (activeConversation === conv ? ' selected' : '');
+      const dateStr = conv.updated_at ? new Date(conv.updated_at).toLocaleString() : 'Unknown date';
+      const modelStr = conv.models_used.length ? conv.models_used.join(', ') : 'Model not recorded';
+      el.innerHTML = `
+        <div>
+          <div class="chat-title">${escapeHtml(conv.title)}</div>
+          <div class="chat-meta">${escapeHtml(dateStr)} &middot; ${conv.messages.length} turns</div>
+        </div>
+        <span class="badge">${escapeHtml(modelStr)}</span>
+      `;
+      el.addEventListener('click', () => {
+        selectConversation(conv);
+        renderChatPicker(parsedConversations);
+      });
+      chatList.appendChild(el);
+    }
+  }
+
+  chatSearch.addEventListener('input', () => renderChatPicker(parsedConversations));
+
+  function selectConversation(conv) {
+    activeConversation = conv;
+    metaHarness.value = conv.harness || 'other';
+    metaHarnessVer.value = conv.harness_version || '';
+    metaModels.value = conv.models_used.join(', ');
+
+    const userTurns = conv.messages.filter(m => m.role === 'user').length;
+    const asstTurns = conv.messages.filter(m => m.role === 'assistant').length;
+    const totalChars = conv.messages.reduce((s, m) => s + m.text.length, 0);
+
+    statsRow.innerHTML = `
+      <div class="stat">User turns: <b>${userTurns}</b></div>
+      <div class="stat">Assistant turns: <b>${asstTurns}</b></div>
+      <div class="stat">Total characters: <b>${totalChars.toLocaleString()}</b></div>
+      <div class="stat">Reasoning blocks stripped: <b>${conv.thinking_skipped || 0}</b></div>
+    `;
+
+    previewBox.innerHTML = '';
+    for (const m of conv.messages) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + m.role;
+      const toolsLabel = m.tools_used.length ? ` &middot; Tools: ${m.tools_used.join(', ')}` : '';
+      const modelLabel = m.model ? ` &middot; ${m.model}` : '';
+      div.innerHTML = `
+        <div class="msg-head">
+          <span>#${m.index + 1} ${m.role.toUpperCase()}${escapeHtml(modelLabel)}${escapeHtml(toolsLabel)}</span>
+          <span>${m.timestamp ? escapeHtml(new Date(m.timestamp).toLocaleString()) : ''}</span>
+        </div>
+        <div class="msg-body"></div>
+      `;
+      div.querySelector('.msg-body').textContent = m.text || '(tool call only)';
+      previewBox.appendChild(div);
+    }
+
+    reviewCard.classList.remove('hidden');
+    reviewCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ---------------- DOWNLOAD ----------------
+  downloadBtn.addEventListener('click', () => {
+    if (!activeConversation) return;
+    const harness = metaHarness.value;
+    const harnessVersion = metaHarnessVer.value.trim() || null;
+    const models = metaModels.value
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    const payload = {
+      harness,
+      harness_version: harnessVersion,
+      models_used: models.length ? models : ['unknown'],
+      exported_at: new Date().toISOString(),
+      messages: activeConversation.messages.map((m, idx) => ({
+        index: idx,
+        timestamp: m.timestamp,
+        role: m.role,
+        model: m.model,
+        text: m.text,
+        tools_used: m.tools_used
+      }))
+    };
+
+    const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 15);
+    const filename = `study_messages_${harness}_${stamp}.json`;
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    showAlert(`Downloaded ${filename}. You can now upload it to the Microsoft Form.`, 'info');
+  });
+
+  resetBtn.addEventListener('click', () => {
+    fileInput.value = '';
+    folderInput.value = '';
+    chatSearch.value = '';
+    parsedConversations = [];
+    activeConversation = null;
+    pickerCard.classList.add('hidden');
+    reviewCard.classList.add('hidden');
+    clearAlert();
+  });
+
+  function makeFriendlyTitle(messages, fallback) {
+    const firstUser = messages.find(m => m.role === 'user' && m.text && m.text.trim());
+    if (!firstUser) return fallback;
+    const cleaned = firstUser.text.replace(/\s+/g, ' ').trim();
+    return cleaned.length > 90 ? cleaned.slice(0, 90) + '...' : cleaned;
+  }
+
+  async function readTextMaybeZst(file) {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const isZst = file.name.toLowerCase().endsWith('.zst') ||
+      (bytes.length >= 4 && bytes[0] === 0x28 && bytes[1] === 0xB5 && bytes[2] === 0x2F && bytes[3] === 0xFD);
+    if (isZst) {
+      const decompressed = fzstd.decompress(bytes);
+      return {
+        text: new TextDecoder('utf-8').decode(decompressed),
+        name: file.name.replace(/\.zst$/i, '')
+      };
+    }
+    return { text: new TextDecoder('utf-8').decode(bytes), name: file.name };
+  }
+
+  async function handleFolderFiles(fileList) {
+    clearAlert();
+    pickerCard.classList.add('hidden');
+    reviewCard.classList.add('hidden');
+    parsedConversations = [];
+    activeConversation = null;
+
+    const allFiles = Array.from(fileList || []);
+    if (allFiles.length === 0) {
+      showAlert('The browser received 0 files from that folder. Some browsers restrict reading hidden dot-folders (like ~/.claude or ~/.gemini) via folder drag-and-drop — try clicking "Choose Folder" on a subfolder inside it, or drag a .jsonl file directly.', 'error');
+      return;
+    }
+
+    // Check if the folder contains a conversations.json export
+    const convJson = allFiles.find(f => f.name.toLowerCase() === 'conversations.json');
+    if (convJson) {
+      return handleFile(convJson);
+    }
+
+    // Track directories that have transcript_full.jsonl so we skip compact transcript.jsonl siblings
+    const dirsWithFull = new Set();
+    for (const f of allFiles) {
+      const rel = (f.webkitRelativePath || f._relativePath || f.name).replace(/\\/g, '/');
+      if (rel.toLowerCase().endsWith('/transcript_full.jsonl') || rel.toLowerCase() === 'transcript_full.jsonl') {
+        dirsWithFull.add(rel.slice(0, rel.lastIndexOf('/')));
+      }
+    }
+
+    const candidates = allFiles.filter(f => {
+      const rel = (f.webkitRelativePath || f._relativePath || f.name).replace(/\\/g, '/');
+      const lower = rel.toLowerCase();
+      const base = lower.slice(lower.lastIndexOf('/') + 1);
+      if (!(base.endsWith('.jsonl') || base.endsWith('.jsonl.zst'))) return false;
+      if (base === 'history.jsonl') return false;
+      if (lower.includes('/subagents/')) return false;
+      if (base === 'transcript.jsonl') {
+        const dir = rel.slice(0, rel.lastIndexOf('/'));
+        if (dirsWithFull.has(dir)) return false;
+      }
+      return true;
+    });
+
+    if (candidates.length === 0) {
+      const exts = [...new Set(allFiles.map(f => {
+        const m = f.name.toLowerCase().match(/(\.[^.]+(\.zst)?)$/);
+        return m ? m[1] : '(no ext)';
+      }))].slice(0, 8).join(', ');
+      showAlert(`Scanned ${allFiles.length} file${allFiles.length === 1 ? '' : 's'} in that folder (types seen: ${exts}), but found no .jsonl or .jsonl.zst transcripts. If you are using Claude Science Desktop, sessions may be stored under ~/Library/Application Support/Claude or exported via Settings → Privacy → Export Data.`, 'error');
+      return;
+    }
+
+    // Sort newest first and cap at 120 most recent to keep browser responsive
+    candidates.sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
+    const MAX_SCAN = 120;
+    const toScan = candidates.slice(0, MAX_SCAN);
+
+    showAlert(`Scanning ${toScan.length} transcript${toScan.length === 1 ? '' : 's'} locally...`, 'info');
+
+    const results = [];
+    for (let i = 0; i < toScan.length; i++) {
+      const f = toScan[i];
+      if (i > 0 && i % 15 === 0) {
+        showAlert(`Scanning transcripts (${i}/${toScan.length})...`, 'info');
+        await new Promise(r => setTimeout(r, 0));
+      }
+      try {
+        const { text, name } = await readTextMaybeZst(f);
+        const convs = parseJsonl(text, name);
+        for (const c of convs) {
+          if (c.messages.length === 0) continue;
+          c.title = makeFriendlyTitle(c.messages, name);
+          if (!c.updated_at && f.lastModified) {
+            c.updated_at = new Date(f.lastModified).toISOString();
+          }
+          results.push(c);
+        }
+      } catch {
+        // Skip non-transcript jsonl files silently
+      }
+    }
+
+    if (results.length === 0) {
+      showAlert('Scanned the folder, but none of the .jsonl/.jsonl.zst files contained recognized chat messages.', 'error');
+      return;
+    }
+
+    results.sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+    parsedConversations = results;
+
+    if (candidates.length > MAX_SCAN) {
+      showAlert(`Loaded the ${results.length} most recent chats (out of ${candidates.length} files found).`, 'warn');
+    } else {
+      clearAlert();
+    }
+
+    if (parsedConversations.length === 1) {
+      selectConversation(parsedConversations[0]);
+    } else {
+      renderChatPicker(parsedConversations);
+      pickerCard.classList.remove('hidden');
+      pickerCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  async function collectHandleRecursively(handle, pathPrefix = '') {
+    if (!handle) return [];
+    if (handle.kind === 'file') {
+      try {
+        const file = await handle.getFile();
+        file._relativePath = pathPrefix + handle.name;
+        return [file];
+      } catch {
+        return [];
+      }
+    }
+    if (handle.kind === 'directory') {
+      const files = [];
+      try {
+        for await (const [, child] of handle.entries()) {
+          const sub = await collectHandleRecursively(child, pathPrefix + handle.name + '/');
+          files.push(...sub);
+        }
+      } catch (err) {
+        console.warn('Directory read error:', err);
+      }
+      return files;
+    }
+    return [];
+  }
+
+  async function collectEntriesRecursively(entry, pathPrefix = '') {
+    if (!entry) return [];
+    if (entry.isFile) {
+      return new Promise((resolve) => {
+        entry.file((file) => {
+          file._relativePath = pathPrefix + file.name;
+          resolve([file]);
+        }, (err) => {
+          console.warn('File entry error:', err);
+          resolve([]);
+        });
+      });
+    }
+    if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const entries = [];
+      await new Promise((resolve) => {
+        function readBatch() {
+          reader.readEntries((batch) => {
+            if (!batch || batch.length === 0) return resolve();
+            entries.push(...batch);
+            readBatch();
+          }, (err) => {
+            console.warn('Directory entry error:', err);
+            resolve();
+          });
+        }
+        readBatch();
+      });
+      const files = [];
+      for (const child of entries) {
+        const sub = await collectEntriesRecursively(child, pathPrefix + entry.name + '/');
+        files.push(...sub);
+      }
+      return files;
+    }
+    return [];
+  }
+
+  // Prevent browser from opening dropped files if user misses dropzone
+  window.addEventListener('dragover', (e) => { e.preventDefault(); });
+  window.addEventListener('drop', (e) => { e.preventDefault(); });
+
+  // Dropzone events
+  chooseFileBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+  chooseFolderBtn.addEventListener('click', (e) => { e.stopPropagation(); folderInput.click(); });
+  dropzone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    if (!e.target.files || !e.target.files.length) return;
+    if (e.target.files.length === 1) handleFile(e.target.files[0]);
+    else handleFolderFiles(e.target.files);
+  });
+  folderInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files.length) handleFolderFiles(e.target.files);
+  });
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    dropzone.classList.add('dragover');
+  });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    const dt = e.dataTransfer;
+    const items = dt?.items ? Array.from(dt.items) : [];
+    const rawFiles = dt?.files ? Array.from(dt.files) : [];
+
+    // 1. Prefer modern File System Access API (works reliably in Chrome/Edge)
+    if (items.length > 0 && typeof items[0].getAsFileSystemHandle === 'function') {
+      try {
+        const handles = (await Promise.all(items.map(it => it.getAsFileSystemHandle().catch(() => null)))).filter(Boolean);
+        if (handles.length === 1 && handles[0].kind === 'file') {
+          const f = await handles[0].getFile();
+          return handleFile(f);
+        }
+        if (handles.length > 0) {
+          showAlert('Reading folder contents locally...', 'info');
+          const allFiles = [];
+          for (const h of handles) {
+            allFiles.push(...await collectHandleRecursively(h));
+          }
+          if (allFiles.length > 0) return handleFolderFiles(allFiles);
+        }
+      } catch (err) {
+        console.warn('getAsFileSystemHandle fallback:', err);
+      }
+    }
+
+    // 2. Fallback to webkitGetAsEntry
+    if (items.length > 0 && typeof items[0].webkitGetAsEntry === 'function') {
+      const entries = items.map(it => it.webkitGetAsEntry()).filter(Boolean);
+      if (entries.length === 1 && entries[0].isFile && rawFiles[0]) {
+        return handleFile(rawFiles[0]);
+      }
+      if (entries.some(en => en.isDirectory) || entries.length > 1) {
+        showAlert('Reading folder contents locally...', 'info');
+        const allFiles = [];
+        for (const entry of entries) {
+          allFiles.push(...await collectEntriesRecursively(entry));
+        }
+        if (allFiles.length > 0) return handleFolderFiles(allFiles);
+      }
+    }
+
+    // 3. Final fallback to DataTransfer.files
+    if (rawFiles.length > 1) {
+      return handleFolderFiles(rawFiles);
+    } else if (rawFiles.length === 1) {
+      return handleFile(rawFiles[0]);
+    } else {
+      showAlert('Chrome did not provide readable files from that drag-and-drop (common when opening an HTML file via file:// or dragging hidden dot-folders). Please click "Choose Folder" or "Choose File(s)" instead.', 'warn');
+    }
+  });
+})();
+</script>
+</body>
+</html>
