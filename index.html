@@ -716,7 +716,11 @@
 
       <div class="tab-panel active" id="tab-claude">
         <div class="guide-box">
-          <p>Open Finder (<b>Cmd + Shift + G</b>) or File Explorer, paste the path below, then drag the <span class="folder-pill">&#128193; projects</span> folder into Step 2.</p>
+          <ol>
+            <li><b>Mac:</b> Open <b>Finder</b> &rarr; press <b>Cmd + Shift + G</b> (<i>Go to Folder</i>) &rarr; paste the Mac path and press <b>Enter</b>.</li>
+            <li><b>Windows:</b> Open <b>File Explorer</b> &rarr; press <b>Ctrl + L</b> (selects the address bar) &rarr; paste the Windows path and press <b>Enter</b>.</li>
+            <li>Drag the <span class="folder-pill">&#128193; projects</span> folder into <b>Step 2</b> below.</li>
+          </ol>
           <div class="path-row">
             <code>~/.claude</code>
             <button class="btn-copy" data-copy="~/.claude">Copy (Mac)</button>
@@ -725,12 +729,17 @@
             <code>%USERPROFILE%\.claude</code>
             <button class="btn-copy" data-copy="%USERPROFILE%\.claude">Copy (Win)</button>
           </div>
+          <p style="margin:10px 0 0;font-size:0.8rem;"><i>Prefer to drop a single chat file?</i> Upload any individual <code>.jsonl</code> file from inside <code>projects</code>.</p>
         </div>
       </div>
 
       <div class="tab-panel" id="tab-codex">
         <div class="guide-box">
-          <p>Open Finder (<b>Cmd + Shift + G</b>) or File Explorer, paste the path below, then drag the <span class="folder-pill">&#128193; sessions</span> folder into Step 2.</p>
+          <ol>
+            <li><b>Mac:</b> Open <b>Finder</b> &rarr; press <b>Cmd + Shift + G</b> (<i>Go to Folder</i>) &rarr; paste the Mac path and press <b>Enter</b>.</li>
+            <li><b>Windows:</b> Open <b>File Explorer</b> &rarr; press <b>Ctrl + L</b> (selects the address bar) &rarr; paste the Windows path and press <b>Enter</b>.</li>
+            <li>Drag the <span class="folder-pill">&#128193; sessions</span> folder into <b>Step 2</b> below.</li>
+          </ol>
           <div class="path-row">
             <code>~/.codex</code>
             <button class="btn-copy" data-copy="~/.codex">Copy (Mac)</button>
@@ -739,12 +748,17 @@
             <code>%USERPROFILE%\.codex</code>
             <button class="btn-copy" data-copy="%USERPROFILE%\.codex">Copy (Win)</button>
           </div>
+          <p style="margin:10px 0 0;font-size:0.8rem;"><i>Prefer to drop a single chat file?</i> Upload any individual <code>.jsonl</code> or <code>.jsonl.zst</code> file from inside <code>sessions</code>.</p>
         </div>
       </div>
 
       <div class="tab-panel" id="tab-antigravity">
         <div class="guide-box">
-          <p>Open Finder (<b>Cmd + Shift + G</b>) or File Explorer, paste the path below, then drag the <span class="folder-pill">&#128193; brain</span> folder into Step 2.</p>
+          <ol>
+            <li><b>Mac:</b> Open <b>Finder</b> &rarr; press <b>Cmd + Shift + G</b> (<i>Go to Folder</i>) &rarr; paste the Mac path and press <b>Enter</b>.</li>
+            <li><b>Windows:</b> Open <b>File Explorer</b> &rarr; press <b>Ctrl + L</b> (selects the address bar) &rarr; paste the Windows path and press <b>Enter</b>.</li>
+            <li>Drag the <span class="folder-pill">&#128193; brain</span> folder into <b>Step 2</b> below.</li>
+          </ol>
           <div class="path-row">
             <code>~/.gemini/antigravity</code>
             <button class="btn-copy" data-copy="~/.gemini/antigravity">Copy (Mac)</button>
@@ -753,13 +767,18 @@
             <code>%USERPROFILE%\.gemini\antigravity</code>
             <button class="btn-copy" data-copy="%USERPROFILE%\.gemini\antigravity">Copy (Win)</button>
           </div>
+          <p style="margin:10px 0 0;font-size:0.8rem;"><i>Prefer to drop a single chat file?</i> Upload <code>transcript_full.jsonl</code> from inside <code>brain/&lt;chat-id&gt;/.system_generated/logs/</code>.</p>
         </div>
       </div>
 
       <div class="tab-panel" id="tab-vscode">
         <div class="guide-box">
-          <p style="margin-bottom:10px;"><b>Using Claude Code or Codex inside VS Code?</b> Use the <b>Claude</b> or <b>Codex</b> tab above instead.</p>
-          <p><b>Using GitHub Copilot Chat?</b> Open Finder (<b>Cmd + Shift + G</b>) or File Explorer, paste the path below, then drag the <span class="folder-pill">&#128193; workspaceStorage</span> folder into Step 2 (or run <b>Chat: Export Chat...</b> while Copilot Chat is open and drag <code>chat.json</code>).</p>
+          <p style="margin-bottom:8px;"><b>Using Claude Code or Codex inside VS Code?</b> Use the <b>Claude</b> or <b>Codex</b> tab above instead.</p>
+          <ol>
+            <li><b>Mac:</b> Open <b>Finder</b> &rarr; press <b>Cmd + Shift + G</b> (<i>Go to Folder</i>) &rarr; paste the Mac path and press <b>Enter</b>.</li>
+            <li><b>Windows:</b> Open <b>File Explorer</b> &rarr; press <b>Ctrl + L</b> (selects the address bar) &rarr; paste the Windows path and press <b>Enter</b>.</li>
+            <li>Drag the <span class="folder-pill">&#128193; workspaceStorage</span> folder into <b>Step 2</b> below.</li>
+          </ol>
           <div class="path-row">
             <code>~/Library/Application Support/Code/User</code>
             <button class="btn-copy" data-copy="~/Library/Application Support/Code/User">Copy (Mac)</button>
@@ -768,6 +787,7 @@
             <code>%APPDATA%\Code\User</code>
             <button class="btn-copy" data-copy="%APPDATA%\Code\User">Copy (Win)</button>
           </div>
+          <p style="margin:10px 0 0;font-size:0.8rem;"><i>Prefer to drop a single chat file?</i> Upload <code>chat.json</code> (from <b>Chat: Export Chat...</b>) or any <code>.json</code> / <code>.jsonl</code> file from <code>chatSessions</code>.</p>
         </div>
       </div>
     </div>
@@ -1056,7 +1076,7 @@
         dropSub.innerHTML = 'From the <b>Export Chat JSON</b> bookmarklet, or an Export Data <code>.zip</code>';
       } else {
         dropTitle.innerHTML = 'Drag &amp; drop your <span class="folder-pill">&#128193; projects</span>, <span class="folder-pill">&#128193; sessions</span>, or <span class="folder-pill">&#128193; brain</span> folder here';
-        dropSub.innerHTML = 'We scan all subfolders automatically — no need to hunt for individual files';
+        dropSub.innerHTML = 'We scan all subfolders automatically &mdash; or drop a single <code>.jsonl</code>, <code>.jsonl.zst</code>, or <code>chat.json</code> file';
       }
     });
   });
@@ -1073,7 +1093,7 @@
         dropSub.innerHTML = 'We scan all VS Code Copilot chat sessions automatically';
       } else {
         dropTitle.innerHTML = 'Drag &amp; drop your <span class="folder-pill">&#128193; projects</span>, <span class="folder-pill">&#128193; sessions</span>, or <span class="folder-pill">&#128193; brain</span> folder here';
-        dropSub.innerHTML = 'We scan all subfolders automatically — no need to hunt for individual files';
+        dropSub.innerHTML = 'We scan all subfolders automatically &mdash; or drop a single <code>.jsonl</code>, <code>.jsonl.zst</code>, or <code>chat.json</code> file';
       }
     });
   });
